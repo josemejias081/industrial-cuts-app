@@ -6,9 +6,12 @@ body { background-color: #121212; color: #e4e4e7; }
 .espesor-select option { background-color: #0f172a; color: #f8fafc; }
 
 .chapa-canvas {
+    /* La proporción real de la chapa se fija en línea (aspect-ratio) al dibujar. */
     width: min(100%, 732px); aspect-ratio: 2 / 1; height: auto;
     position: relative; background-color: #0f172a;
-    border: 2px solid #334155; margin: 0 auto;
+    /* outline y no border: no ocupa espacio, así el interior conserva la
+       proporción exacta de la chapa y las piezas (en %) no se deforman. */
+    outline: 2px solid #334155; margin: 0 auto;
     box-shadow: 0 20px 50px rgba(0,0,0,0.5);
 }
 
@@ -60,7 +63,7 @@ html[data-theme="dark"] .text-slate-400 { color: #a1a1aa !important; }
 html[data-theme="dark"] .text-blue-500 { color: #93c5fd !important; }
 html[data-theme="dark"] .text-red-500 { color: #fca5a5 !important; }
 html[data-theme="dark"] .text-emerald-500 { color: #6ee7b7 !important; }
-html[data-theme="light"] .chapa-canvas { background-color: #f8f9fa; border-color: #cbd5e1; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05); }
+html[data-theme="light"] .chapa-canvas { background-color: #f8f9fa; outline-color: #cbd5e1; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05); }
 html[data-theme="light"] .espesor-select { background-color: #ffffff; color: #0f172a; }
 html[data-theme="light"] .espesor-select option { background-color: #ffffff; color: #0f172a; }
 html[data-theme="light"] .pieza-item { background-color: rgba(82, 111, 122, 0.58); border-color: rgba(51, 65, 85, 0.65); }

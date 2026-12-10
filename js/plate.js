@@ -11,7 +11,7 @@ let tipoChapa = IndCutCore.leerOpcion(localStorage, 'wf_tipo_chapa', Object.keys
 let CH_W = TIPOS_CHAPA[tipoChapa].ancho;
 let CH_H = TIPOS_CHAPA[tipoChapa].alto;
 let espesorChapa = IndCutCore.leerOpcion(localStorage, 'wf_espesor_chapa', ESPESORES, '1.5');
-const CANVAS_WIDTH = 732;
+const ANCHO_PLANO_PDF_PX = 732;
 let pedido = IndCutCore.sanearPedido2D(IndCutCore.leerJSON(localStorage, 'wf_biz_2d', []));
 let resultado = [];
 let chapasExtraKerf = 0;
@@ -147,23 +147,10 @@ function limpiarResultados() {
     document.getElementById('btnPDF').classList.add('hidden');
 }
 
-function escalaPlano() {
-    return CANVAS_WIDTH / CH_W;
-}
-
-function aplicarEscalaPlano(canvas, escala) {
-    canvas.querySelectorAll('.pieza-item').forEach(pieza => {
-        pieza.style.left = `${Number(pieza.dataset.x) * escala}px`;
-        pieza.style.top = `${Number(pieza.dataset.y) * escala}px`;
-        pieza.style.width = `${Number(pieza.dataset.fw) * escala}px`;
-        pieza.style.height = `${Number(pieza.dataset.fh) * escala}px`;
-    });
-}
-
-function ajustarEscalaPlanos() {
-    document.querySelectorAll('.chapa-canvas').forEach(canvas => {
-        aplicarEscalaPlano(canvas, canvas.clientWidth / CH_W);
-    });
+// Atributo style de una pieza: posición y tamaño en % de la chapa.
+function estiloPieza(pieza) {
+    const { left, top, width, height } = IndCutCore.posicionRelativa(pieza, CH_W, CH_H);
+    return `left:${left};top:${top};width:${width};height:${height}`;
 }
 
 function renderLista() {
@@ -209,16 +196,16 @@ function renderFinal() {
 
     resultado.forEach((ch, i) => {
         let html = `
-        <div class="bg-slate-900 p-8 rounded-[3rem] border border-slate-800" id="canvas-tablero-${i}">
-            <div class="flex justify-between items-center mb-6 italic text-[10px] font-bold">
+        <div class="bg-slate-900 p-4 sm:p-8 rounded-[2rem] sm:rounded-[3rem] border border-slate-800" id="canvas-tablero-${i}">
+            <div class="flex flex-wrap justify-between items-center gap-2 mb-4 sm:mb-6 italic text-[10px] font-bold">
                 <span class="text-blue-500 uppercase">Tablero #${i + 1}</span>
                 <span class="text-slate-500 uppercase font-mono">${TIPOS_CHAPA[tipoChapa].etiqueta} · <span class="espesor-label">${formatoEspesor()} mm</span></span>
             </div>
-            <div class="chapa-canvas">
+            <div class="chapa-canvas" style="aspect-ratio:${CH_W} / ${CH_H}">
                 ${ch.piezas.map(p => {
                     areaU += (p.fw * p.fh);
                     return `
-                    <div class="pieza-item" data-x="${p.x}" data-y="${p.y}" data-fw="${p.fw}" data-fh="${p.fh}">
+                    <div class="pieza-item" style="${estiloPieza(p)}">
                         <span class="text-[7px] font-bold opacity-60 uppercase mb-1">${escaparHtml(p.n)}</span>
                         <div class="cota-h"><span class="cota-h-text">${p.fw}</span></div>
                         <div class="cota-v"><span class="cota-v-text">${p.fh}</span></div>
@@ -229,7 +216,6 @@ function renderFinal() {
         cont.innerHTML += html;
         ch.espacios.forEach(e => { if (e.w > 300 && e.h > 300) retazos.push(e); });
     });
-    ajustarEscalaPlanos();
 
     const efici = ((areaU / (resultado.length * CH_W * CH_H)) * 100).toFixed(1);
     const costoT = (resultado.length * precio).toFixed(2);
@@ -307,22 +293,23 @@ async function exportarPDF() {
         doc.text(`TABLERO DE CORTE #${i + 1} · ${nombreChapa}`, 15, tituloY);
         const original = document.getElementById(`canvas-tablero-${i}`);
         const clone = original.querySelector('.chapa-canvas').cloneNode(true);
-        clone.style.width = '732px';
-        clone.style.height = '366px';
-        clone.style.boxSizing = 'border-box';
+        clone.style.width = `${ANCHO_PLANO_PDF_PX}px`;
+        clone.style.height = `${Math.round(ANCHO_PLANO_PDF_PX * CH_H / CH_W)}px`;
         clone.style.backgroundColor = "#f8f9fa";
         clone.querySelectorAll('.pieza-item').forEach(p => { p.style.backgroundColor = "#f8f9fa"; p.style.borderColor = "#111827"; p.style.color = "#111827"; });
         clone.querySelectorAll('.cota-h, .cota-v').forEach(c => { c.style.color = "#111827"; c.style.borderColor = "#111827"; });
         clone.querySelectorAll('.cota-v-text').forEach(ct => { ct.style.backgroundColor = "#f8f9fa"; ct.style.color = "#111827"; });
         document.body.appendChild(clone);
-        aplicarEscalaPlano(clone, clone.clientWidth / CH_W);
         const canvas = await html2canvas(clone, { scale: 3 });
         document.body.removeChild(clone);
         doc.setDrawColor(30, 41, 59);
         doc.setFillColor(248, 249, 250);
         doc.setLineWidth(1.2);
         doc.roundedRect(contenedorPDF.x, contenedorY, contenedorPDF.ancho, contenedorPDF.alto, 2, 2, 'FD');
-        doc.addImage(canvas.toDataURL('image/png'), 'PNG', planoPDF.x, planoY, planoPDF.ancho, planoPDF.alto);
+        const imagen = IndCutCore.encajarProporcion(planoPDF.ancho, planoPDF.alto, CH_W, CH_H);
+        const imagenX = planoPDF.x + (planoPDF.ancho - imagen.ancho) / 2;
+        const imagenY = planoY + (planoPDF.alto - imagen.alto) / 2;
+        doc.addImage(canvas.toDataURL('image/png'), 'PNG', imagenX, imagenY, imagen.ancho, imagen.alto);
     }
 
     IndCutCore.dibujarObservacionesYFirma(doc, ultimoPlanoY + 12);

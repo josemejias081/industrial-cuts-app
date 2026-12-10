@@ -125,5 +125,17 @@
         return { chapas, piezaInvalida: null, chapasExtraPorKerf };
     }
 
-    return { expandirPedido, intercalarOrden, buscarPiezaInvalida, empaquetarPiezas, calcularPlan2D };
+    // Posición y tamaño de una pieza colocada, en % de la chapa, para dibujar el
+    // plano con CSS. Al ser relativo, el plano se adapta a cualquier ancho de pantalla.
+    function posicionRelativa(pieza, chW, chH) {
+        const pct = (valor, total) => `${Math.round((valor / total) * 1e6) / 1e4}%`;
+        return {
+            left: pct(pieza.x, chW),
+            top: pct(pieza.y, chH),
+            width: pct(pieza.fw, chW),
+            height: pct(pieza.fh, chH)
+        };
+    }
+
+    return { expandirPedido, intercalarOrden, buscarPiezaInvalida, empaquetarPiezas, calcularPlan2D, posicionRelativa };
 });
