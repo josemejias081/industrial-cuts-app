@@ -11,3 +11,6 @@
 html[data-theme="light"] { color-scheme: light; }
 html[data-theme="light"] .theme-dark-only { display: none; }
 html[data-theme="dark"] .theme-light-only { display: none; }
+
+.aviso-kerf { background-color: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.45); color: #fcd34d; }
+html[data-theme="light"] .aviso-kerf { background-color: #fffbeb; border-color: #f59e0b; color: #92400e; }

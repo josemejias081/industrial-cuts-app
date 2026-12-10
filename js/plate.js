@@ -1,3 +1,5 @@
+const { leerNumero, esMedidaValida, esKerfValido, esCantidadValida, escaparHtml } = IndCutCore;
+
 const TIPOS_CHAPA = {
     '3000x1500': { ancho: 3000, alto: 1500, etiqueta: '3000 x 1500 mm' },
     '2000x1000': { ancho: 2000, alto: 1000, etiqueta: '2000 x 1000 mm' }
@@ -9,6 +11,8 @@ let espesorChapa = localStorage.getItem('wf_espesor_chapa') || '1.5';
 const CANVAS_WIDTH = 732;
 let pedido = JSON.parse(localStorage.getItem('wf_biz_2d')) || [];
 let resultado = [];
+let chapasExtraKerf = 0;
+let kerfActual = 0;
 
 function formatoEspesor() { return espesorChapa.replace('.', ','); }
 
@@ -18,20 +22,24 @@ document.getElementById('espesorChapa').value = espesorChapa;
 window.onload = () => { renderLista(); if (pedido.length > 0) calcular2D(); };
 
 function agregarPieza() {
-    const w = parseInt(document.getElementById('anchoP').value);
-    const h = parseInt(document.getElementById('altoP').value);
-    const c = parseInt(document.getElementById('cantP').value);
-    const n = document.getElementById('nombreP').value || "Pieza";
-    if (w && h && c) {
-        pedido.push({ w, h, c, n, id: Date.now() });
-        save();
-        renderLista();
-        calcular2D();
-        document.getElementById('nombreP').value = '';
-        document.getElementById('anchoP').value = '';
-        document.getElementById('altoP').value = '';
-        document.getElementById('cantP').value = '1';
+    const w = leerNumero(document.getElementById('anchoP').value);
+    const h = leerNumero(document.getElementById('altoP').value);
+    const c = leerNumero(document.getElementById('cantP').value);
+    const n = document.getElementById('nombreP').value.trim() || "Pieza";
+    if (!esMedidaValida(w) || !esMedidaValida(h)) return alert('El largo y el ancho deben ser números mayores que 0.');
+    if (!esCantidadValida(c)) return alert('La cantidad debe ser un número entero mayor que 0.');
+    const permiteRotar = document.getElementById('permiteRotar').checked;
+    if (IndCutCore.buscarPiezaInvalida([{ w, h }], permiteRotar, CH_W, CH_H)) {
+        return alert(`La pieza ${n} (${w} x ${h} mm) no cabe en la chapa ${TIPOS_CHAPA[tipoChapa].etiqueta}${permiteRotar ? '' : ' sin rotarla'}.`);
     }
+    pedido.push({ w, h, c, n, id: Date.now() });
+    save();
+    renderLista();
+    calcular2D();
+    document.getElementById('nombreP').value = '';
+    document.getElementById('anchoP').value = '';
+    document.getElementById('altoP').value = '';
+    document.getElementById('cantP').value = '1';
 }
 
 function save() { localStorage.setItem('wf_biz_2d', JSON.stringify(pedido)); }
@@ -39,7 +47,16 @@ function eliminar(id) { pedido = pedido.filter(p => p.id !== id); save(); locati
 function limpiarTodo() { localStorage.clear(); location.reload(); }
 
 function cambiarTipoChapa() {
-    tipoChapa = document.getElementById('tipoChapa').value;
+    const select = document.getElementById('tipoChapa');
+    const nuevoTipo = TIPOS_CHAPA[select.value];
+    const permiteRotar = document.getElementById('permiteRotar').checked;
+    const invalida = IndCutCore.buscarPiezaInvalida(pedido, permiteRotar, nuevoTipo.ancho, nuevoTipo.alto);
+    if (invalida) {
+        alert(`La pieza ${invalida.n} (${invalida.w} x ${invalida.h} mm) no cabe en la chapa ${nuevoTipo.etiqueta}. Elimínala antes de cambiar la medida.`);
+        select.value = tipoChapa;
+        return;
+    }
+    tipoChapa = select.value;
     CH_W = TIPOS_CHAPA[tipoChapa].ancho;
     CH_H = TIPOS_CHAPA[tipoChapa].alto;
     localStorage.setItem('wf_tipo_chapa', tipoChapa);
@@ -52,6 +69,44 @@ function cambiarEspesorChapa(nuevoEspesor) {
     document.querySelectorAll('.espesor-label').forEach(label => {
         label.textContent = `${formatoEspesor()} mm`;
     });
+}
+
+function cambiarRotacion() {
+    const checkbox = document.getElementById('permiteRotar');
+    if (!checkbox.checked) {
+        const invalida = IndCutCore.buscarPiezaInvalida(pedido, false, CH_W, CH_H);
+        if (invalida) {
+            alert(`La pieza ${invalida.n} (${invalida.w} x ${invalida.h} mm) solo cabe rotada en esta chapa.`);
+            checkbox.checked = true;
+            return;
+        }
+    }
+    calcular2D();
+}
+
+function cambiarKerf() {
+    const input = document.getElementById('kerf');
+    const nuevoKerf = leerNumero(input.value);
+    if (!esKerfValido(nuevoKerf)) {
+        alert('El kerf debe ser un número igual o mayor que 0 (admite decimales, por ejemplo 2,5).');
+        input.value = kerfActual;
+        return;
+    }
+    kerfActual = nuevoKerf;
+    calcular2D();
+}
+
+function textoAvisoKerf() {
+    return `El kerf de ${kerfActual} mm obliga a usar ${chapasExtraKerf} tablero(s) más que un corte sin kerf. Ninguna pieza se corta más corta: revisa el plan y, si procede, anótalo en Observaciones.`;
+}
+
+function limpiarResultados() {
+    resultado = [];
+    chapasExtraKerf = 0;
+    document.getElementById('planosCorte').innerHTML = '';
+    document.getElementById('stats').classList.add('hidden');
+    document.getElementById('contenedorRetazos').classList.add('hidden');
+    document.getElementById('btnPDF').classList.add('hidden');
 }
 
 function escalaPlano() {
@@ -77,22 +132,24 @@ function renderLista() {
     const cont = document.getElementById('listaPiezas');
     cont.innerHTML = pedido.map(p => `
         <div class="flex justify-between items-center p-4 bg-slate-900 rounded-2xl border border-slate-800">
-            <div><p class="font-black italic">${p.c}x ${p.n}</p><p class="text-[10px] text-slate-500">${p.w}x${p.h}mm</p></div>
+            <div><p class="font-black italic">${p.c}x ${escaparHtml(p.n)}</p><p class="text-[10px] text-slate-500">${p.w}x${p.h}mm</p></div>
             <button onclick="eliminar(${p.id})" class="text-slate-700 hover:text-red-500 transition"><i data-lucide="trash-2"></i></button>
         </div>`).join('');
     lucide.createIcons();
 }
 
 function calcular2D() {
-    const kerf = parseInt(document.getElementById('kerf').value) || 0;
+    if (pedido.length === 0) return limpiarResultados();
     const permiteRotar = document.getElementById('permiteRotar').checked;
-    const plan = IndCutCore.calcularPlan2D(pedido, { kerf, permiteRotar, chW: CH_W, chH: CH_H });
+    const plan = IndCutCore.calcularPlan2D(pedido, { kerf: kerfActual, permiteRotar, chW: CH_W, chH: CH_H });
     if (plan.piezaInvalida) {
         const piezaInvalida = plan.piezaInvalida;
+        limpiarResultados();
         alert(`La pieza ${piezaInvalida.n} (${piezaInvalida.w} x ${piezaInvalida.h} mm) no cabe en la chapa seleccionada.`);
         return;
     }
     resultado = plan.chapas;
+    chapasExtraKerf = plan.chapasExtraPorKerf;
     renderFinal();
 }
 
@@ -102,7 +159,11 @@ function renderFinal() {
     const lRetazos = document.getElementById('listaRetazos');
     const contRetazos = document.getElementById('contenedorRetazos');
     const precio = parseFloat(document.getElementById('precioTablero').value) || 0;
-    cont.innerHTML = '';
+    cont.innerHTML = chapasExtraKerf > 0 ? `
+        <div class="aviso-kerf flex items-start gap-3 rounded-2xl p-4 text-sm font-semibold" role="status">
+            <i data-lucide="alert-triangle" class="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true"></i>
+            <p>${textoAvisoKerf()}</p>
+        </div>` : '';
     stats.classList.remove('hidden');
     contRetazos.classList.add('hidden');
     lRetazos.innerHTML = '';
@@ -120,7 +181,7 @@ function renderFinal() {
                     areaU += (p.fw * p.fh);
                     return `
                     <div class="pieza-item" data-x="${p.x}" data-y="${p.y}" data-fw="${p.fw}" data-fh="${p.fh}">
-                        <span class="text-[7px] font-bold opacity-60 uppercase mb-1">${p.n}</span>
+                        <span class="text-[7px] font-bold opacity-60 uppercase mb-1">${escaparHtml(p.n)}</span>
                         <div class="cota-h"><span class="cota-h-text">${p.fw}</span></div>
                         <div class="cota-v"><span class="cota-v-text">${p.fh}</span></div>
                     </div>`;
@@ -164,12 +225,20 @@ async function exportarPDF() {
     doc.setTextColor(51, 65, 85);
     doc.text(`Tipo de chapa: ${nombreChapa}`, 15, 36);
     doc.text(`Espesor de chapa: ${formatoEspesor()} mm`, 15, 41);
-    doc.text(`Kerf: ${document.getElementById('kerf').value} mm`, 15, 46);
+    doc.text(`Kerf: ${kerfActual} mm`, 15, 46);
     doc.text(`Fecha y hora: ${fechaHora}`, 15, 51);
     doc.text(`Total de tableros necesarios: ${resultado.length}`, 15, 56);
 
+    let inicioTabla = 65;
+    if (chapasExtraKerf > 0) {
+        const lineasAviso = doc.splitTextToSize(`Nota: ${textoAvisoKerf()}`, 180);
+        doc.setTextColor(146, 64, 14);
+        doc.text(lineasAviso, 15, 62);
+        inicioTabla = 62 + lineasAviso.length * 5 + 3;
+    }
+
     doc.autoTable({
-        startY: 65,
+        startY: inicioTabla,
         head: [['Cantidad', 'Descripción de la pieza', 'Largo (mm)', 'Ancho (mm)']],
         body: pedido.map(p => [p.c, p.n, p.w, p.h]),
         theme: 'striped',

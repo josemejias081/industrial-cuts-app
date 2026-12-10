@@ -1,9 +1,13 @@
-let LONGITUD_BARRA = parseInt(localStorage.getItem('wf_longitud')) || 12000;
-const kerfGuardado = localStorage.getItem('wf_kerf');
+const { leerNumero, esMedidaValida, esKerfValido, esCantidadValida, redondear } = IndCutCore;
+
+const longitudGuardada = leerNumero(localStorage.getItem('wf_longitud'));
+let LONGITUD_BARRA = esMedidaValida(longitudGuardada) ? longitudGuardada : 12000;
+const kerfGuardado = leerNumero(localStorage.getItem('wf_kerf'));
 const kerfConfigurado = localStorage.getItem('wf_kerf_configured') === '1';
-let KERF_CORTE = kerfConfigurado && kerfGuardado !== null ? Math.max(0, parseInt(kerfGuardado) || 0) : 0;
+let KERF_CORTE = kerfConfigurado && esKerfValido(kerfGuardado) ? kerfGuardado : 0;
 let listaCortes = JSON.parse(localStorage.getItem('wf_cortes')) || [];
 let resultadoGlobal = [];
+let barrasExtraKerf = 0;
 
 document.getElementById('longitudBase').value = LONGITUD_BARRA;
 document.getElementById('kerf').value = KERF_CORTE;
@@ -14,23 +18,43 @@ window.onload = () => {
 };
 
 function cambiarLongitudBase() {
-    LONGITUD_BARRA = parseInt(document.getElementById('longitudBase').value) || 12000;
+    const input = document.getElementById('longitudBase');
+    const nuevaLongitud = leerNumero(input.value);
+    if (!esMedidaValida(nuevaLongitud)) {
+        alert('La longitud de la barra debe ser un número mayor que 0.');
+        input.value = LONGITUD_BARRA;
+        return;
+    }
+    const corteMayor = Math.max(0, ...listaCortes.map(c => c.medida));
+    if (corteMayor > nuevaLongitud) {
+        alert(`Hay cortes de ${corteMayor} mm en el pedido: la barra no puede medir menos. Elimínalos antes de reducir la barra.`);
+        input.value = LONGITUD_BARRA;
+        return;
+    }
+    LONGITUD_BARRA = nuevaLongitud;
     localStorage.setItem('wf_longitud', LONGITUD_BARRA);
     if (listaCortes.length > 0) calcular();
 }
 
 function cambiarKerf() {
-    KERF_CORTE = Math.max(0, parseInt(document.getElementById('kerf').value) || 0);
-    document.getElementById('kerf').value = KERF_CORTE;
+    const input = document.getElementById('kerf');
+    const nuevoKerf = leerNumero(input.value);
+    if (!esKerfValido(nuevoKerf)) {
+        alert('El kerf debe ser un número igual o mayor que 0 (admite decimales, por ejemplo 2,5).');
+        input.value = KERF_CORTE;
+        return;
+    }
+    KERF_CORTE = nuevoKerf;
     localStorage.setItem('wf_kerf', KERF_CORTE);
     localStorage.setItem('wf_kerf_configured', '1');
     if (listaCortes.length > 0) calcular();
 }
 
 function agregarCorte() {
-    const m = parseInt(document.getElementById('medida').value);
-    const c = parseInt(document.getElementById('cantidad').value);
-    if (!m || !c) return;
+    const m = leerNumero(document.getElementById('medida').value);
+    const c = leerNumero(document.getElementById('cantidad').value);
+    if (!esMedidaValida(m)) return alert('La longitud del corte debe ser un número mayor que 0.');
+    if (!esCantidadValida(c)) return alert('La cantidad debe ser un número entero mayor que 0.');
     if (m > LONGITUD_BARRA) return alert(`El corte supera los ${LONGITUD_BARRA}mm de la barra base.`);
 
     listaCortes.push({ medida: m, cantidad: c, id: Date.now() });
@@ -62,6 +86,14 @@ function longitudOcupada(cortes) {
     return IndCutCore.longitudOcupada(cortes, KERF_CORTE);
 }
 
+function sobranteBarra(cortes) {
+    return redondear(LONGITUD_BARRA - longitudOcupada(cortes));
+}
+
+function textoAvisoKerf() {
+    return `El kerf de ${KERF_CORTE} mm obliga a usar ${barrasExtraKerf} barra(s) más que un corte sin kerf. Ninguna pieza se corta más corta: revisa el plan y, si procede, anótalo en Observaciones.`;
+}
+
 function actualizarInterfaz() {
     const cont = document.getElementById('listaCortes');
     cont.innerHTML = '';
@@ -81,15 +113,21 @@ function actualizarInterfaz() {
 function calcular() {
     const barras = IndCutCore.distribuirBarras(listaCortes, LONGITUD_BARRA, KERF_CORTE);
     resultadoGlobal = barras;
+    barrasExtraKerf = IndCutCore.barrasExtraPorKerf(listaCortes, LONGITUD_BARRA, KERF_CORTE, barras);
     renderizarResultados(barras);
     document.getElementById('btnPDF').classList.remove('hidden');
 }
 
 function renderizarResultados(barras) {
     const cont = document.getElementById('contenedorResultados');
-    const desperdicioTotal = barras.reduce((acc, b) => acc + (LONGITUD_BARRA - longitudOcupada(b)), 0);
+    const desperdicioTotal = redondear(barras.reduce((acc, b) => acc + sobranteBarra(b), 0));
 
-    let html = `
+    let html = barrasExtraKerf > 0 ? `
+        <div class="aviso-kerf mb-6 flex items-start gap-3 rounded-2xl p-4 text-sm font-semibold" role="status">
+            <i data-lucide="alert-triangle" class="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true"></i>
+            <p>${textoAvisoKerf()}</p>
+        </div>` : '';
+    html += `
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
             <div class="bg-blue-600 p-6 rounded-[2rem] text-white flex justify-between items-center">
                 <div><p class="text-[10px] uppercase font-black opacity-60">Barras de ${LONGITUD_BARRA}mm</p><p class="text-4xl font-black">${barras.length}</p><p class="text-[10px] font-bold opacity-70">Kerf: ${KERF_CORTE}mm</p></div>
@@ -103,7 +141,7 @@ function renderizarResultados(barras) {
         <div class="space-y-4">`;
 
     barras.forEach((b, i) => {
-        let sobrante = LONGITUD_BARRA - longitudOcupada(b);
+        const sobrante = sobranteBarra(b);
         html += `
             <div class="bg-white p-5 rounded-[2rem] shadow-sm border border-slate-100 transition-hover hover:shadow-md">
                 <div class="flex justify-between items-center mb-3 px-2">
@@ -147,15 +185,23 @@ async function exportarPDF() {
     doc.text(`Fecha y hora: ${fechaHora}`, 15, 46);
     doc.text(`Total de barras necesarias: ${resultadoGlobal.length}`, 15, 51);
 
+    let inicioTabla = 60;
+    if (barrasExtraKerf > 0) {
+        const lineasAviso = doc.splitTextToSize(`Nota: ${textoAvisoKerf()}`, 180);
+        doc.setTextColor(146, 64, 14);
+        doc.text(lineasAviso, 15, 57);
+        inicioTabla = 57 + lineasAviso.length * 5 + 3;
+    }
+
     const bodyBarras = resultadoGlobal.map((barra, indice) => [
         `Barra #${indice + 1}`,
         barra.length,
         barra.join(' + ') + ' mm',
-        `${LONGITUD_BARRA - longitudOcupada(barra)} mm`
+        `${sobranteBarra(barra)} mm`
     ]);
 
     doc.autoTable({
-        startY: 60,
+        startY: inicioTabla,
         head: [['Barra', 'Cantidad', 'Medida de corte', 'Sobrante']],
         body: bodyBarras,
         theme: 'striped',

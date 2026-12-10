@@ -8,7 +8,7 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
-    <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/common.css?v=2">
     <link rel="stylesheet" href="css/tubular.css">
     <script>document.documentElement.dataset.theme = localStorage.getItem('indcut-theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
 </head>
@@ -36,12 +36,12 @@
             <div class="flex flex-wrap justify-center gap-3">
                 <div class="bg-slate-100 p-1 rounded-xl flex items-center border border-slate-200">
                     <span class="px-3 text-[10px] font-bold text-slate-500 uppercase">Barra Base (mm):</span>
-                    <input type="number" id="longitudBase" value="12000" onchange="cambiarLongitudBase()" 
+                    <input type="number" id="longitudBase" value="12000" min="1" step="any" onchange="cambiarLongitudBase()" 
                         class="w-24 p-2 bg-white border-none rounded-lg font-bold text-blue-600 outline-none focus:ring-2 focus:ring-blue-400 text-center">
                 </div>
                 <div class="bg-slate-100 p-1 rounded-xl flex items-center border border-slate-200">
                     <label for="kerf" class="px-3 text-[10px] font-bold text-slate-500 uppercase">Kerf (mm):</label>
-                    <input type="number" id="kerf" value="0" min="0" step="1" onchange="cambiarKerf()"
+                    <input type="number" id="kerf" value="0" min="0" step="0.1" onchange="cambiarKerf()"
                         class="w-16 p-2 bg-white border-none rounded-lg font-bold text-blue-600 outline-none focus:ring-2 focus:ring-blue-400 text-center">
                 </div>
                 <button onclick="limpiarTodo()" class="flex items-center gap-2 px-4 py-2 text-red-500 font-semibold hover:bg-red-50 rounded-xl transition">
@@ -61,11 +61,11 @@
                         <div class="grid grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1 ml-1">Longitud (mm)</label>
-                                <input type="number" id="medida" value="0" class="w-full p-4 bg-slate-50 rounded-2xl font-bold outline-none border-2 border-transparent focus:border-blue-500 focus:bg-white transition-all">
+                                <input type="number" id="medida" value="0" min="0" step="any" class="w-full p-4 bg-slate-50 rounded-2xl font-bold outline-none border-2 border-transparent focus:border-blue-500 focus:bg-white transition-all">
                             </div>
                             <div>
                                 <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1 ml-1">Cantidad</label>
-                                <input type="number" id="cantidad" value="0" class="w-full p-4 bg-slate-50 rounded-2xl font-bold outline-none border-2 border-transparent focus:border-blue-500 focus:bg-white transition-all">
+                                <input type="number" id="cantidad" value="0" min="1" step="1" class="w-full p-4 bg-slate-50 rounded-2xl font-bold outline-none border-2 border-transparent focus:border-blue-500 focus:bg-white transition-all">
                             </div>
                         </div>
                         <button onclick="agregarCorte()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-4 rounded-2xl transition-all flex justify-center items-center gap-2">
@@ -95,6 +95,7 @@
 
     <script src="js/common.js" defer></script>
     <script src="js/core/linear.js" defer></script>
+    <script src="js/core/input.js" defer></script>
     <script src="js/tubular.js" defer></script>
 </body>
 </html>
