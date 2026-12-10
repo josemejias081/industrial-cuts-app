@@ -1,23 +1,32 @@
 const { leerNumero, esMedidaValida, esKerfValido, esCantidadValida, escaparHtml } = IndCutCore;
+// El costo sigue la misma regla que el kerf: número igual o mayor que 0.
+const esCostoValido = esKerfValido;
 
 const TIPOS_CHAPA = {
     '3000x1500': { ancho: 3000, alto: 1500, etiqueta: '3000 x 1500 mm' },
     '2000x1000': { ancho: 2000, alto: 1000, etiqueta: '2000 x 1000 mm' }
 };
-let tipoChapa = localStorage.getItem('wf_tipo_chapa') || '3000x1500';
+const ESPESORES = [...document.getElementById('espesorChapa').options].map(o => o.value);
+let tipoChapa = IndCutCore.leerOpcion(localStorage, 'wf_tipo_chapa', Object.keys(TIPOS_CHAPA), '3000x1500');
 let CH_W = TIPOS_CHAPA[tipoChapa].ancho;
 let CH_H = TIPOS_CHAPA[tipoChapa].alto;
-let espesorChapa = localStorage.getItem('wf_espesor_chapa') || '1.5';
+let espesorChapa = IndCutCore.leerOpcion(localStorage, 'wf_espesor_chapa', ESPESORES, '1.5');
 const CANVAS_WIDTH = 732;
-let pedido = JSON.parse(localStorage.getItem('wf_biz_2d')) || [];
+let pedido = IndCutCore.sanearPedido2D(IndCutCore.leerJSON(localStorage, 'wf_biz_2d', []));
 let resultado = [];
 let chapasExtraKerf = 0;
-let kerfActual = 0;
+const kerfGuardado = leerNumero(localStorage.getItem('wf_kerf_2d'));
+let kerfActual = esKerfValido(kerfGuardado) ? kerfGuardado : 0;
+const precioGuardado = leerNumero(localStorage.getItem('wf_precio_tablero'));
+let precioTablero = esCostoValido(precioGuardado) ? precioGuardado : 50;
 
 function formatoEspesor() { return espesorChapa.replace('.', ','); }
 
 document.getElementById('tipoChapa').value = tipoChapa;
 document.getElementById('espesorChapa').value = espesorChapa;
+document.getElementById('kerf').value = kerfActual;
+document.getElementById('precioTablero').value = precioTablero;
+document.getElementById('permiteRotar').checked = localStorage.getItem('wf_rotar_2d') !== '0';
 
 window.onload = () => { renderLista(); if (pedido.length > 0) calcular2D(); };
 
@@ -43,8 +52,22 @@ function agregarPieza() {
 }
 
 function save() { localStorage.setItem('wf_biz_2d', JSON.stringify(pedido)); }
-function eliminar(id) { pedido = pedido.filter(p => p.id !== id); save(); location.reload(); }
-function limpiarTodo() { localStorage.clear(); location.reload(); }
+function eliminar(id) {
+    pedido = pedido.filter(p => p.id !== id);
+    save();
+    renderLista();
+    calcular2D();
+}
+
+// Borra solo el pedido de placas. Conserva la configuración (chapa, espesor,
+// kerf, costo, rotación), el pedido de barras y el tema.
+function limpiarTodo() {
+    if (!confirm('¿Borrar todas las piezas del pedido de placas?')) return;
+    pedido = [];
+    localStorage.removeItem('wf_biz_2d');
+    renderLista();
+    limpiarResultados();
+}
 
 function cambiarTipoChapa() {
     const select = document.getElementById('tipoChapa');
@@ -81,6 +104,20 @@ function cambiarRotacion() {
             return;
         }
     }
+    localStorage.setItem('wf_rotar_2d', checkbox.checked ? '1' : '0');
+    calcular2D();
+}
+
+function cambiarPrecio() {
+    const input = document.getElementById('precioTablero');
+    const nuevoPrecio = leerNumero(input.value);
+    if (!esCostoValido(nuevoPrecio)) {
+        alert('El costo debe ser un número igual o mayor que 0.');
+        input.value = precioTablero;
+        return;
+    }
+    precioTablero = nuevoPrecio;
+    localStorage.setItem('wf_precio_tablero', precioTablero);
     calcular2D();
 }
 
@@ -93,6 +130,7 @@ function cambiarKerf() {
         return;
     }
     kerfActual = nuevoKerf;
+    localStorage.setItem('wf_kerf_2d', kerfActual);
     calcular2D();
 }
 
@@ -158,7 +196,7 @@ function renderFinal() {
     const stats = document.getElementById('stats');
     const lRetazos = document.getElementById('listaRetazos');
     const contRetazos = document.getElementById('contenedorRetazos');
-    const precio = parseFloat(document.getElementById('precioTablero').value) || 0;
+    const precio = precioTablero;
     cont.innerHTML = chapasExtraKerf > 0 ? `
         <div class="aviso-kerf flex items-start gap-3 rounded-2xl p-4 text-sm font-semibold" role="status">
             <i data-lucide="alert-triangle" class="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true"></i>
@@ -247,7 +285,7 @@ async function exportarPDF() {
         margin: { left: 15, right: 15 },
         columnStyles: {
             0: { cellWidth: 25, halign: 'center' },
-            1: { cellWidth: 80 },
+            1: { cellWidth: 'auto' },
             2: { cellWidth: 35, halign: 'right' },
             3: { cellWidth: 35, halign: 'right' }
         }
@@ -255,7 +293,6 @@ async function exportarPDF() {
 
     const contenedorPDF = { ancho: 180, alto: 105, x: 15 };
     const planoPDF = { ancho: 170, alto: 85, x: contenedorPDF.x + 5 };
-    const altoBloqueObservaciones = 90;
     let ultimoPlanoY = 0;
     for (let i = 0; i < resultado.length; i++) {
         if (i % 2 === 0) doc.addPage();
@@ -288,34 +325,7 @@ async function exportarPDF() {
         doc.addImage(canvas.toDataURL('image/png'), 'PNG', planoPDF.x, planoY, planoPDF.ancho, planoPDF.alto);
     }
 
-    let yFinal = ultimoPlanoY + 12;
-    if (yFinal + altoBloqueObservaciones > 275) {
-        doc.addPage();
-        yFinal = 20;
-    }
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(11);
-    doc.setTextColor(30, 41, 59);
-    doc.text('Observaciones', 15, yFinal);
-    doc.setDrawColor(203, 213, 225);
-    doc.setFillColor(248, 249, 250);
-    doc.roundedRect(15, yFinal + 4, 180, 38, 3, 3, 'FD');
-    const firmaY = yFinal + 62;
-    doc.text('Firma del operario', 15, firmaY);
-    doc.line(15, firmaY + 18, 95, firmaY + 18);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9);
-    doc.setTextColor(100, 116, 139);
-    doc.text('Nombre y firma', 15, firmaY + 24);
-    doc.line(125, firmaY + 18, 195, firmaY + 18);
-    doc.text('Fecha', 125, firmaY + 24);
-
-    const totalPages = doc.internal.getNumberOfPages();
-    for (let page = 1; page <= totalPages; page++) {
-        doc.setPage(page);
-        doc.setFontSize(8);
-        doc.setTextColor(150);
-        doc.text(`IndCutPro by Invertya - Página ${page} de ${totalPages}`, 105, 290, null, null, 'center');
-    }
+    IndCutCore.dibujarObservacionesYFirma(doc, ultimoPlanoY + 12);
+    IndCutCore.dibujarPiePaginas(doc);
     doc.save(`IndCutPro_Plan_${Date.now()}.pdf`);
 }
