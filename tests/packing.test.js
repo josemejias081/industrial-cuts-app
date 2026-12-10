@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
-    expandirPedido, intercalarOrden, buscarPiezaInvalida, empaquetarPiezas, calcularPlan2D
+    expandirPedido, intercalarOrden, buscarPiezaInvalida, empaquetarPiezas, calcularPlan2D, posicionRelativa
 } = require('../js/core/packing.js');
 
 const CHAPA_GRANDE = { chW: 3000, chH: 1500 };
@@ -152,4 +152,23 @@ test('comportamiento actual: 3 piezas de 1200x800 usan 2 chapas aunque giradas c
     // 3 x 800 = 2400 <= 3000 y 1200 <= 1500: el óptimo es 1 chapa. Mejora pendiente.
     const plan = calcularPlan2D([pieza(1200, 800, 3)], { kerf: 0, permiteRotar: true, ...CHAPA_GRANDE });
     assert.equal(plan.chapas.length, 2);
+});
+
+test('posicionRelativa expresa la pieza en % de la chapa', () => {
+    const p = { x: 1500, y: 750, fw: 1000, fh: 375 };
+    assert.deepEqual(posicionRelativa(p, 3000, 1500), { left: '50%', top: '50%', width: '33.3333%', height: '25%' });
+});
+
+test('posicionRelativa: una pieza que llena la chapa ocupa el 100 %', () => {
+    const p = { x: 0, y: 0, fw: 2000, fh: 1000 };
+    assert.deepEqual(posicionRelativa(p, 2000, 1000), { left: '0%', top: '0%', width: '100%', height: '100%' });
+});
+
+test('posicionRelativa: ninguna pieza de un plan supera el 100 %', () => {
+    const plan = calcularPlan2D([pieza(1498.5, 700, 6), pieza(300, 200, 5)], { kerf: 3, permiteRotar: true, ...CHAPA_GRANDE });
+    for (const p of plan.chapas.flatMap(c => c.piezas)) {
+        const r = posicionRelativa(p, 3000, 1500);
+        assert.ok(parseFloat(r.left) + parseFloat(r.width) <= 100.0001);
+        assert.ok(parseFloat(r.top) + parseFloat(r.height) <= 100.0001);
+    }
 });
