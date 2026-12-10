@@ -59,7 +59,7 @@ function guardarYActualizar() {
 }
 
 function longitudOcupada(cortes) {
-    return cortes.reduce((total, corte) => total + corte, 0) + Math.max(0, cortes.length - 1) * KERF_CORTE;
+    return IndCutCore.longitudOcupada(cortes, KERF_CORTE);
 }
 
 function actualizarInterfaz() {
@@ -79,24 +79,7 @@ function actualizarInterfaz() {
 }
 
 function calcular() {
-    let todos = [];
-    listaCortes.forEach(c => { for (let i = 0; i < c.cantidad; i++) todos.push(c.medida); });
-    todos.sort((a, b) => b - a);
-
-    let barras = [];
-    todos.forEach(corte => {
-        let puesto = false;
-        for (let b of barras) {
-            let ocupado = longitudOcupada(b);
-            if (ocupado + (b.length > 0 ? KERF_CORTE : 0) + corte <= LONGITUD_BARRA) {
-                b.push(corte);
-                puesto = true;
-                break;
-            }
-        }
-        if (!puesto) barras.push([corte]);
-    });
-
+    const barras = IndCutCore.distribuirBarras(listaCortes, LONGITUD_BARRA, KERF_CORTE);
     resultadoGlobal = barras;
     renderizarResultados(barras);
     document.getElementById('btnPDF').classList.remove('hidden');

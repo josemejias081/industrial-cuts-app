@@ -83,77 +83,16 @@ function renderLista() {
     lucide.createIcons();
 }
 
-function empaquetarPiezas(piezas, kerf, permiteRotar) {
-    let chapas = [];
-    piezas.forEach(p => {
-        let puesto = false;
-        let pw = p.w + kerf, ph = p.h + kerf;
-
-        for (let ch of chapas) {
-            for (let s = 0; s < ch.espacios.length; s++) {
-                let esp = ch.espacios[s];
-                let cabeN = (pw <= esp.w && ph <= esp.h);
-                let cabeR = permiteRotar && (ph <= esp.w && pw <= esp.h);
-                if (cabeN || cabeR) {
-                    let fW = pw, fH = ph;
-                    if (cabeR && (!cabeN || (esp.w - ph < esp.w - pw))) { fW = ph; fH = pw; }
-                    ch.piezas.push({ ...p, x: esp.x, y: esp.y, fw: fW - kerf, fh: fH - kerf });
-                    let eD = { x: esp.x + fW, y: esp.y, w: esp.w - fW, h: esp.h };
-                    let eA = { x: esp.x, y: esp.y + fH, w: fW, h: esp.h - fH };
-                    ch.espacios.splice(s, 1);
-                    if (eD.w > 1) ch.espacios.push(eD);
-                    if (eA.h > 1) ch.espacios.push(eA);
-                    ch.espacios.sort((a, b) => a.y - b.y || a.x - b.x);
-                    puesto = true;
-                    break;
-                }
-            }
-            if (puesto) break;
-        }
-        if (!puesto) {
-            const cabeNormal = p.w + kerf <= CH_W && p.h + kerf <= CH_H;
-            const fW = cabeNormal ? p.w + kerf : p.h + kerf;
-            const fH = cabeNormal ? p.h + kerf : p.w + kerf;
-            chapas.push({
-                piezas: [{ ...p, x: 0, y: 0, fw: fW - kerf, fh: fH - kerf }],
-                espacios: [
-                    { x: fW, y: 0, w: CH_W - fW, h: CH_H },
-                    { x: 0, y: fH, w: fW, h: CH_H - fH }
-                ].filter(espacio => espacio.w > 1 && espacio.h > 1)
-            });
-        }
-    });
-    return chapas;
-}
-
 function calcular2D() {
     const kerf = parseInt(document.getElementById('kerf').value) || 0;
     const permiteRotar = document.getElementById('permiteRotar').checked;
-    let todas = [];
-    pedido.forEach(p => { for (let i = 0; i < p.c; i++) todas.push({ ...p }); });
-    todas.sort((a, b) => (b.w * b.h) - (a.w * a.h));
-
-    const piezaInvalida = todas.find(p => {
-        const cabeNormal = p.w + kerf <= CH_W && p.h + kerf <= CH_H;
-        const cabeRotada = permiteRotar && p.h + kerf <= CH_W && p.w + kerf <= CH_H;
-        return !cabeNormal && !cabeRotada;
-    });
-    if (piezaInvalida) {
+    const plan = IndCutCore.calcularPlan2D(pedido, { kerf, permiteRotar, chW: CH_W, chH: CH_H });
+    if (plan.piezaInvalida) {
+        const piezaInvalida = plan.piezaInvalida;
         alert(`La pieza ${piezaInvalida.n} (${piezaInvalida.w} x ${piezaInvalida.h} mm) no cabe en la chapa seleccionada.`);
         return;
     }
-
-    const ordenAlternativo = [];
-    let inicio = 0;
-    let fin = todas.length - 1;
-    while (inicio <= fin) {
-        ordenAlternativo.push(todas[inicio++]);
-        if (inicio <= fin) ordenAlternativo.push(todas[fin--]);
-    }
-
-    const resultados = [empaquetarPiezas(todas, kerf, permiteRotar), empaquetarPiezas(ordenAlternativo, kerf, permiteRotar)];
-    const chapas = resultados.reduce((mejor, actual) => actual.length < mejor.length ? actual : mejor);
-    resultado = chapas;
+    resultado = plan.chapas;
     renderFinal();
 }
 
