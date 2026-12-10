@@ -11,7 +11,6 @@ let tipoChapa = IndCutCore.leerOpcion(localStorage, 'wf_tipo_chapa', Object.keys
 let CH_W = TIPOS_CHAPA[tipoChapa].ancho;
 let CH_H = TIPOS_CHAPA[tipoChapa].alto;
 let espesorChapa = IndCutCore.leerOpcion(localStorage, 'wf_espesor_chapa', ESPESORES, '1.5');
-const ANCHO_PLANO_PDF_PX = 732;
 let pedido = IndCutCore.sanearPedido2D(IndCutCore.leerJSON(localStorage, 'wf_biz_2d', []));
 let resultado = [];
 let chapasExtraKerf = 0;
@@ -233,7 +232,7 @@ function renderFinal() {
     lucide.createIcons();
 }
 
-async function exportarPDF() {
+function exportarPDF() {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF('p', 'mm', 'a4');
     const fechaHora = new Date().toLocaleString();
@@ -291,27 +290,13 @@ async function exportarPDF() {
         doc.setFontSize(14);
         doc.setTextColor(30, 41, 59);
         doc.text(`TABLERO DE CORTE #${i + 1} · ${nombreChapa}`, 15, tituloY);
-        const original = document.getElementById(`canvas-tablero-${i}`);
-        const clone = original.querySelector('.chapa-canvas').cloneNode(true);
-        clone.style.width = `${ANCHO_PLANO_PDF_PX}px`;
-        clone.style.height = `${Math.round(ANCHO_PLANO_PDF_PX * CH_H / CH_W)}px`;
-        clone.style.backgroundColor = "#f8f9fa";
-        clone.querySelectorAll('.pieza-item').forEach(p => { p.style.backgroundColor = "#f8f9fa"; p.style.borderColor = "#111827"; p.style.color = "#111827"; });
-        clone.querySelectorAll('.cota-h, .cota-v').forEach(c => { c.style.color = "#111827"; c.style.borderColor = "#111827"; });
-        clone.querySelectorAll('.cota-v-text').forEach(ct => { ct.style.backgroundColor = "#f8f9fa"; ct.style.color = "#111827"; });
-        document.body.appendChild(clone);
-        const canvas = await html2canvas(clone, { scale: 3 });
-        document.body.removeChild(clone);
         doc.setDrawColor(30, 41, 59);
         doc.setFillColor(248, 249, 250);
         doc.setLineWidth(1.2);
         doc.roundedRect(contenedorPDF.x, contenedorY, contenedorPDF.ancho, contenedorPDF.alto, 2, 2, 'FD');
-        const imagen = IndCutCore.encajarProporcion(planoPDF.ancho, planoPDF.alto, CH_W, CH_H);
-        const imagenX = planoPDF.x + (planoPDF.ancho - imagen.ancho) / 2;
-        const imagenY = planoY + (planoPDF.alto - imagen.alto) / 2;
-        // 'FAST' comprime la imagen sin pérdida (Flate, como PNG). Sin este
-        // argumento jsPDF guarda los píxeles sin comprimir: ~7 MB por plano.
-        doc.addImage(canvas.toDataURL('image/png'), 'PNG', imagenX, imagenY, imagen.ancho, imagen.alto, undefined, 'FAST');
+        // Plano vectorial: rectángulos, líneas y texto, nítido a cualquier zoom.
+        IndCutCore.dibujarPlanoChapa(doc, resultado[i].piezas, CH_W, CH_H,
+            { x: planoPDF.x, y: planoY, ancho: planoPDF.ancho, alto: planoPDF.alto });
     }
 
     IndCutCore.dibujarObservacionesYFirma(doc, ultimoPlanoY + 12);

@@ -52,7 +52,7 @@ Disponible en [`plate.html`](plate.html).
 - Exportación de reportes PDF con:
   - Encabezado consistente con el reporte de perfiles.
   - Tabla superior de cantidad, descripción, largo y ancho.
-  - Plano de corte por tablero, a unos 330 ppp y comprimido sin pérdida (unos 50 KB por tablero).
+  - Plano de corte vectorial por tablero: nítido a cualquier zoom, con el texto seleccionable y cada rótulo ajustado al tamaño de su pieza.
   - Recuadro para observaciones.
   - Firma del operario y fecha.
 
@@ -140,7 +140,8 @@ industrial-cuts-app/
 │       ├── packing.js     # empaquetado 2D en guillotina
 │       ├── input.js       # lectura y validación de entradas
 │       ├── storage.js     # lectura segura de localStorage
-│       └── report.js      # partes comunes de los PDF
+│       ├── report.js      # partes comunes de los PDF
+│       └── plano-pdf.js   # plano vectorial de cada chapa en el PDF
 ├── tests/                 # pruebas automatizadas (npm test)
 ├── package.json           # solo para desarrollo: no hace falta para ejecutar la app
 ├── tailwind.config.js     # configuración de Tailwind (desarrollo)
@@ -158,7 +159,6 @@ Las bibliotecas se sirven desde el propio repositorio, con la versión fijada en
 | [Lucide](https://lucide.dev) | 1.89.0 | `lucide-1.89.0.min.js` | Iconos de interfaz. |
 | [jsPDF](https://github.com/parallax/jsPDF) | 4.2.1 | `jspdf-4.2.1.umd.min.js` | Generación de PDF. |
 | [jsPDF AutoTable](https://github.com/simonbengtsson/jsPDF-AutoTable) | 5.0.9 | `jspdf-autotable-5.0.9.min.js` | Tablas en PDF. |
-| [html2canvas](https://html2canvas.hertzen.com) | 1.4.1 | `html2canvas-1.4.1.min.js` | Captura de planos para el PDF de placas. |
 
 Las licencias de estas bibliotecas están en `js/vendor/licencias/`. Se descargaron del registro de npm y se comprobó su integridad. Para actualizar una, sustituye el archivo por el de la nueva versión con el nuevo número en el nombre y cambia la referencia en las páginas.
 
