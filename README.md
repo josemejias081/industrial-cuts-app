@@ -48,7 +48,7 @@ Disponible en [`plate.html`](plate.html).
 - Validación de piezas que no caben en la medida seleccionada.
 - Visualización de planos rectangulares proporcionales.
 - Identificación de retazos recuperables.
-- Persistencia local del pedido y del tipo de chapa.
+- Persistencia local del pedido, el tipo y espesor de chapa, el kerf, el costo y la opción de rotación.
 - Exportación de reportes PDF con:
   - Encabezado consistente con el reporte de perfiles.
   - Tabla superior de cantidad, descripción, largo y ancho.
@@ -172,8 +172,13 @@ Claves principales:
 | `wf_tipo_chapa` | Medida comercial de chapa seleccionada. |
 | `wf_espesor_chapa` | Espesor informativo de la chapa. |
 | `wf_biz_2d` | Pedido de piezas para placas y tableros. |
+| `wf_kerf_2d` | Kerf utilizado para placas y tableros. |
+| `wf_precio_tablero` | Costo por tablero. |
+| `wf_rotar_2d` | Permitir rotación de piezas (`1` o `0`). |
 
 La información es específica del navegador y del dispositivo. Limpiar los datos del sitio elimina los proyectos almacenados localmente.
+
+Los botones "Limpiar" (barras) y "Borrar todo" (placas) piden confirmación y borran solo el pedido de su herramienta: conservan la configuración, el pedido de la otra herramienta y el tema. Si algún dato guardado está corrupto o no es válido, la aplicación lo descarta y usa los valores por defecto.
 
 Los proyectos no se sincronizan entre dispositivos y no se recuperan automáticamente después de borrar los datos del navegador. Antes de una operación de producción conviene conservar el PDF exportado o implementar una estrategia de respaldo.
 

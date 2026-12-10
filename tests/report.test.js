@@ -1,0 +1,54 @@
+// Pruebas del bloque de observaciones y firma de los reportes PDF.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { ubicarBloqueFirma, dibujarObservacionesYFirma, dibujarPiePaginas, LIMITE_INFERIOR } = require('../js/core/report.js');
+
+// Documento jsPDF simulado: registra páginas y la y de cada texto.
+function documentoFalso() {
+    const doc = {
+        paginas: 1,
+        textos: [],
+        lineas: [],
+        addPage() { this.paginas++; },
+        setPage(n) { this.paginaActual = n; },
+        text(texto, x, y) { this.textos.push({ texto, y, pagina: this.paginas }); },
+        line(x1, y1, x2, y2) { this.lineas.push(Math.max(y1, y2)); },
+        roundedRect() {}, setFont() {}, setFontSize() {}, setTextColor() {},
+        setDrawColor() {}, setFillColor() {}, setLineWidth() {},
+        internal: { getNumberOfPages: () => doc.paginas }
+    };
+    return doc;
+}
+
+test('el bloque se queda en la página si cabe', () => {
+    assert.deepEqual(ubicarBloqueFirma(100), { nuevaPagina: false, y: 100 });
+    assert.deepEqual(ubicarBloqueFirma(190), { nuevaPagina: false, y: 190 });
+});
+
+test('el bloque pasa a otra página si no cabe', () => {
+    assert.deepEqual(ubicarBloqueFirma(191), { nuevaPagina: true, y: 20 });
+});
+
+test('la firma nunca invade el pie de página ni sale del A4 (fallo previo con y entre 199 y 235)', () => {
+    for (let y = 30; y <= 290; y++) {
+        const doc = documentoFalso();
+        dibujarObservacionesYFirma(doc, y);
+        const maxTexto = Math.max(...doc.textos.map(t => t.y));
+        const maxLinea = Math.max(...doc.lineas);
+        assert.ok(maxTexto <= LIMITE_INFERIOR && maxLinea <= LIMITE_INFERIOR, `y=${y}: termina en ${maxTexto}`);
+        assert.equal(doc.paginas, y + 90 > LIMITE_INFERIOR ? 2 : 1);
+    }
+});
+
+test('el pie numera todas las páginas', () => {
+    const doc = documentoFalso();
+    doc.addPage();
+    doc.addPage();
+    dibujarPiePaginas(doc);
+    const pies = doc.textos.map(t => t.texto);
+    assert.deepEqual(pies, [
+        'IndCutPro by Invertya - Página 1 de 3',
+        'IndCutPro by Invertya - Página 2 de 3',
+        'IndCutPro by Invertya - Página 3 de 3'
+    ]);
+});

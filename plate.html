@@ -67,7 +67,7 @@
                 </div>
                 <div class="bg-slate-800 p-3 px-6 rounded-2xl border border-slate-700 flex flex-col items-center">
                     <span class="text-[10px] font-bold text-slate-500 uppercase italic">Costo $</span>
-                    <input type="number" id="precioTablero" value="50" onchange="calcular2D()" class="bg-transparent text-xl font-black text-white w-20 outline-none text-center">
+                    <input type="number" id="precioTablero" value="50" min="0" step="any" onchange="cambiarPrecio()" class="bg-transparent text-xl font-black text-white w-20 outline-none text-center">
                 </div>
                 <div class="bg-slate-800 p-3 px-6 rounded-2xl border border-slate-700 flex flex-col items-center">
                     <span class="text-[10px] font-bold text-slate-500 uppercase italic">Kerf (mm)</span>
@@ -120,6 +120,8 @@
     <script src="js/common.js" defer></script>
     <script src="js/core/packing.js" defer></script>
     <script src="js/core/input.js" defer></script>
-    <script src="js/plate.js?v=6" defer></script>
+    <script src="js/core/storage.js" defer></script>
+    <script src="js/core/report.js" defer></script>
+    <script src="js/plate.js?v=7" defer></script>
 </body>
 </html>

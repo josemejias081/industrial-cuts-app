@@ -5,9 +5,10 @@ let LONGITUD_BARRA = esMedidaValida(longitudGuardada) ? longitudGuardada : 12000
 const kerfGuardado = leerNumero(localStorage.getItem('wf_kerf'));
 const kerfConfigurado = localStorage.getItem('wf_kerf_configured') === '1';
 let KERF_CORTE = kerfConfigurado && esKerfValido(kerfGuardado) ? kerfGuardado : 0;
-let listaCortes = JSON.parse(localStorage.getItem('wf_cortes')) || [];
+let listaCortes = IndCutCore.sanearCortes(IndCutCore.leerJSON(localStorage, 'wf_cortes', []));
 let resultadoGlobal = [];
 let barrasExtraKerf = 0;
+const ESTADO_VACIO_RESULTADOS = document.getElementById('contenedorResultados').innerHTML;
 
 document.getElementById('longitudBase').value = LONGITUD_BARRA;
 document.getElementById('kerf').value = KERF_CORTE;
@@ -68,18 +69,28 @@ function eliminarCorte(id) {
     guardarYActualizar();
 }
 
+// Borra solo el pedido de barras. Conserva la longitud de barra y el kerf.
 function limpiarTodo() {
-    if (confirm("¿Reiniciar todo el proyecto?")) {
-        listaCortes = [];
-        localStorage.removeItem('wf_cortes');
-        location.reload();
-    }
+    if (!confirm('¿Borrar todos los cortes del pedido de barras?')) return;
+    listaCortes = [];
+    localStorage.removeItem('wf_cortes');
+    actualizarInterfaz();
+    limpiarResultados();
+}
+
+function limpiarResultados() {
+    resultadoGlobal = [];
+    barrasExtraKerf = 0;
+    document.getElementById('contenedorResultados').innerHTML = ESTADO_VACIO_RESULTADOS;
+    document.getElementById('btnPDF').classList.add('hidden');
+    lucide.createIcons();
 }
 
 function guardarYActualizar() {
     localStorage.setItem('wf_cortes', JSON.stringify(listaCortes));
     actualizarInterfaz();
     if (listaCortes.length > 0) calcular();
+    else limpiarResultados();
 }
 
 function longitudOcupada(cortes) {
@@ -216,38 +227,8 @@ async function exportarPDF() {
         margin: { left: 15, right: 15 }
     });
 
-    let yActual = doc.lastAutoTable.finalY + 14;
-    if (yActual > 235) {
-        doc.addPage();
-        yActual = 20;
-    }
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(11);
-    doc.setTextColor(30, 41, 59);
-    doc.text('Observaciones', 15, yActual);
-    doc.setDrawColor(203, 213, 225);
-    doc.setFillColor(248, 249, 250);
-    doc.roundedRect(15, yActual + 4, 180, 38, 3, 3, 'FD');
-
-    const firmaY = yActual + 62;
-    doc.setTextColor(30, 41, 59);
-    doc.text('Firma del operario', 15, firmaY);
-    doc.line(15, firmaY + 18, 95, firmaY + 18);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9);
-    doc.setTextColor(100, 116, 139);
-    doc.text('Nombre y firma', 15, firmaY + 24);
-    doc.line(125, firmaY + 18, 195, firmaY + 18);
-    doc.text('Fecha', 125, firmaY + 24);
-
-    const totalPages = doc.internal.getNumberOfPages();
-    for (let i = 1; i <= totalPages; i++) {
-        doc.setPage(i);
-        doc.setFontSize(8);
-        doc.setTextColor(150);
-        doc.text(`IndCutPro by Invertya - Página ${i} de ${totalPages}`, 105, 290, null, null, "center");
-    }
+    IndCutCore.dibujarObservacionesYFirma(doc, doc.lastAutoTable.finalY + 14);
+    IndCutCore.dibujarPiePaginas(doc);
 
     doc.save(`IndCutPro_Plan_${Date.now()}.pdf`);
 }
