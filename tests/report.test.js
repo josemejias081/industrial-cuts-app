@@ -11,7 +11,7 @@ function documentoFalso() {
         lineas: [],
         addPage() { this.paginas++; },
         setPage(n) { this.paginaActual = n; },
-        text(texto, x, y) { this.textos.push({ texto, y, pagina: this.paginas }); },
+        text(texto, x, y, opciones) { this.textos.push({ texto, x, y, opciones, pagina: this.paginas }); },
         line(x1, y1, x2, y2) { this.lineas.push(Math.max(y1, y2)); },
         roundedRect() {}, setFont() {}, setFontSize() {}, setTextColor() {},
         setDrawColor() {}, setFillColor() {}, setLineWidth() {},
@@ -51,6 +51,11 @@ test('el pie numera todas las páginas', () => {
         'IndCutPro by Invertya - Página 2 de 3',
         'IndCutPro by Invertya - Página 3 de 3'
     ]);
+    // Centrado en la hoja A4 (210 mm) con la forma de opciones que entiende jsPDF 3+.
+    for (const pie of doc.textos) {
+        assert.equal(pie.x, 105);
+        assert.deepEqual(pie.opciones, { align: 'center' });
+    }
 });
 
 test('encajarProporcion conserva la proporción de la chapa', () => {

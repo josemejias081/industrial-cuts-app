@@ -309,7 +309,9 @@ async function exportarPDF() {
         const imagen = IndCutCore.encajarProporcion(planoPDF.ancho, planoPDF.alto, CH_W, CH_H);
         const imagenX = planoPDF.x + (planoPDF.ancho - imagen.ancho) / 2;
         const imagenY = planoY + (planoPDF.alto - imagen.alto) / 2;
-        doc.addImage(canvas.toDataURL('image/png'), 'PNG', imagenX, imagenY, imagen.ancho, imagen.alto);
+        // 'FAST' comprime la imagen sin pérdida (Flate, como PNG). Sin este
+        // argumento jsPDF guarda los píxeles sin comprimir: ~7 MB por plano.
+        doc.addImage(canvas.toDataURL('image/png'), 'PNG', imagenX, imagenY, imagen.ancho, imagen.alto, undefined, 'FAST');
     }
 
     IndCutCore.dibujarObservacionesYFirma(doc, ultimoPlanoY + 12);
