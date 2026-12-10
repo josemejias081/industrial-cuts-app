@@ -66,12 +66,5 @@
         }
     }
 
-    // Medidas máximas que caben en un hueco (anchoMax x altoMax) conservando la
-    // proporción de la chapa, para que el plano no se deforme en el PDF.
-    function encajarProporcion(anchoMax, altoMax, chW, chH) {
-        const escala = Math.min(anchoMax / chW, altoMax / chH);
-        return { ancho: chW * escala, alto: chH * escala };
-    }
-
-    return { ALTO_BLOQUE_FIRMA, LIMITE_INFERIOR, ubicarBloqueFirma, dibujarObservacionesYFirma, dibujarPiePaginas, encajarProporcion };
+    return { ALTO_BLOQUE_FIRMA, LIMITE_INFERIOR, ubicarBloqueFirma, dibujarObservacionesYFirma, dibujarPiePaginas };
 });

@@ -1,7 +1,7 @@
 // Pruebas del bloque de observaciones y firma de los reportes PDF.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { ubicarBloqueFirma, dibujarObservacionesYFirma, dibujarPiePaginas, encajarProporcion, LIMITE_INFERIOR } = require('../js/core/report.js');
+const { ubicarBloqueFirma, dibujarObservacionesYFirma, dibujarPiePaginas, LIMITE_INFERIOR } = require('../js/core/report.js');
 
 // Documento jsPDF simulado: registra páginas y la y de cada texto.
 function documentoFalso() {
@@ -56,16 +56,4 @@ test('el pie numera todas las páginas', () => {
         assert.equal(pie.x, 105);
         assert.deepEqual(pie.opciones, { align: 'center' });
     }
-});
-
-test('encajarProporcion conserva la proporción de la chapa', () => {
-    assert.deepEqual(encajarProporcion(170, 85, 3000, 1500), { ancho: 170, alto: 85 });
-    // Chapa más alta que 2:1 (2500 x 1500): se limita por el alto.
-    const alta = encajarProporcion(170, 85, 2500, 1500);
-    assert.equal(alta.alto, 85);
-    assert.ok(Math.abs(alta.ancho / alta.alto - 2500 / 1500) < 1e-9);
-    // Chapa más ancha que 2:1: se limita por el ancho.
-    const ancha = encajarProporcion(170, 85, 3000, 1000);
-    assert.equal(ancha.ancho, 170);
-    assert.ok(ancha.alto < 85);
 });
