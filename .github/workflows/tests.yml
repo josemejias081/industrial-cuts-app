@@ -1,0 +1,42 @@
+name: Pruebas
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruebas:
+    name: Pruebas (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        # 18: versión mínima declarada en package.json; 24: versión actual.
+        node: [18, 24]
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v7
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Instalar dependencias de desarrollo
+        run: npm ci
+
+      - name: Comprobar sintaxis
+        run: npm run check
+
+      - name: Ejecutar pruebas
+        run: npm test
+
+      # Falla si css/tailwind.css no está al día con las clases usadas en el HTML y el JS.
+      - name: Comprobar CSS de Tailwind generado
+        run: npm run check:css

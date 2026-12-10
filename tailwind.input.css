@@ -1,0 +1,4 @@
+/* Entrada de Tailwind CSS. No se publica: `npm run build:css` genera css/tailwind.css. */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
