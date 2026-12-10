@@ -72,7 +72,7 @@ Disponible en [`plate.html`](plate.html).
   - `localStorage`.
   - CSS Grid y Flexbox.
   - `window.matchMedia`.
-- Conexión a internet para cargar las dependencias externas desde CDN.
+- No necesita conexión a internet: todas las bibliotecas van incluidas (solo la tipografía Inter se carga desde Google Fonts).
 - No se requiere Node.js, Ruby, Rails ni un proceso de compilación para ejecutar la aplicación actual.
 
 ## Ejecución local
@@ -126,35 +126,55 @@ industrial-cuts-app/
 ├── plate.html
 ├── css/
 │   ├── common.css
+│   ├── tailwind.css       # generado con npm run build:css
 │   ├── index.css
 │   ├── plate.css
 │   └── tubular.css
 ├── js/
-│   ├── common.js
-│   ├── plate.js
-│   └── tubular.js
-└── .github/
-    ├── agents/
-    │   └── senior-rails-full-stack.agent.md
-    └── prompts/
-        ├── create-stimulus-controller.prompt.md
-        ├── generate-ui-component.prompt.md
-        ├── improve-interface.prompt.md
-        └── refactor-rails-model.prompt.md
+│   ├── common.js          # tema claro/oscuro e iconos
+│   ├── tubular.js         # página de barras y perfiles
+│   ├── plate.js           # página de placas y tableros
+│   ├── vendor/            # bibliotecas de terceros con versión fijada
+│   └── core/              # lógica sin DOM, probada con node:test
+│       ├── linear.js      # distribución de cortes lineales
+│       ├── packing.js     # empaquetado 2D en guillotina
+│       ├── input.js       # lectura y validación de entradas
+│       ├── storage.js     # lectura segura de localStorage
+│       └── report.js      # partes comunes de los PDF
+├── tests/                 # pruebas automatizadas (npm test)
+├── package.json           # solo para desarrollo: no hace falta para ejecutar la app
+├── tailwind.config.js     # configuración de Tailwind (desarrollo)
+├── tailwind.input.css     # entrada de Tailwind (desarrollo)
+├── LICENSE
+└── .github/workflows/     # pruebas en cada PR y publicación en GitHub Pages
 ```
 
-## Dependencias externas
+## Dependencias
 
-Las páginas cargan estas bibliotecas mediante CDN:
+Las bibliotecas se sirven desde el propio repositorio, con la versión fijada en el nombre del archivo, en `js/vendor/`:
 
-- [Tailwind CSS](https://cdn.tailwindcss.com): utilidades CSS.
-- [Lucide](https://unpkg.com/lucide@latest): iconos de interfaz.
-- [jsPDF](https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js): generación de PDF.
-- [jsPDF AutoTable](https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js): tablas en PDF.
-- [html2canvas](https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js): captura de planos para el PDF de placas.
-- [Inter](https://fonts.googleapis.com): tipografía de la interfaz.
+| Biblioteca | Versión | Archivo | Uso |
+| --- | --- | --- | --- |
+| [Lucide](https://lucide.dev) | 1.89.0 | `lucide-1.89.0.min.js` | Iconos de interfaz. |
+| [jsPDF](https://github.com/parallax/jsPDF) | 2.5.1 | `jspdf-2.5.1.umd.min.js` | Generación de PDF. |
+| [jsPDF AutoTable](https://github.com/simonbengtsson/jsPDF-AutoTable) | 3.5.28 | `jspdf-autotable-3.5.28.min.js` | Tablas en PDF. |
+| [html2canvas](https://html2canvas.hertzen.com) | 1.4.1 | `html2canvas-1.4.1.min.js` | Captura de planos para el PDF de placas. |
 
-Para un entorno de producción con requisitos estrictos de disponibilidad o privacidad, conviene fijar versiones y servir las dependencias localmente.
+Las licencias de estas bibliotecas están en `js/vendor/licencias/`. Se descargaron del registro de npm y se comprobó su integridad. Para actualizar una, sustituye el archivo por el de la nueva versión con el nuevo número en el nombre y cambia la referencia en las páginas.
+
+Los estilos de [Tailwind CSS](https://tailwindcss.com) 3.4.17 están compilados en `css/tailwind.css`, también incluido en el repositorio. La aplicación no necesita compilación para ejecutarse: el archivo solo hay que regenerarlo al añadir o cambiar clases de Tailwind en el HTML o el JS.
+
+```bash
+npm install
+```
+
+```bash
+npm run build:css
+```
+
+Si `css/tailwind.css` no está al día, las comprobaciones de GitHub Actions fallan.
+
+La única dependencia externa que queda es la tipografía [Inter](https://fonts.google.com/specimen/Inter), cargada desde Google Fonts. Si no está disponible, se usa la fuente del sistema.
 
 ## Persistencia local
 
@@ -219,6 +239,22 @@ Igual que en barras, el kerf se aplica solo entre piezas y no en el borde de la 
 
 ## Validación y mantenimiento
 
+### Pruebas automatizadas
+
+La lógica de cálculo, validación, almacenamiento y reportes vive en `js/core/` y se prueba con el ejecutor de pruebas integrado en Node.js (versión 18 o superior). No hay dependencias que instalar.
+
+```bash
+npm test
+```
+
+```bash
+npm run check
+```
+
+`npm test` ejecuta las pruebas de `tests/` y `npm run check` comprueba la sintaxis de todos los scripts. GitHub Actions ejecuta ambos en cada pull request y antes de cada publicación en GitHub Pages: si fallan, no se publica.
+
+### Revisión manual
+
 Antes de entregar cambios:
 
 1. Comprueba que las tres páginas se abren sin errores en la consola del navegador.
@@ -234,7 +270,6 @@ Antes de entregar cambios:
 
 - La persistencia es local y no permite colaboración entre usuarios.
 - No existe autenticación ni control de permisos.
-- Las dependencias principales se cargan desde CDN.
 - La distribución utiliza heurísticas de empaquetado; no garantiza una solución matemáticamente óptima para todos los pedidos.
 - Las validaciones de producción deben confirmar tolerancias, sentido del corte, material, herramienta y margen técnico antes de fabricar.
 
@@ -242,18 +277,9 @@ Antes de entregar cambios:
 
 - Añadir importación y exportación de pedidos en un formato estructurado.
 - Incorporar historial de trabajos y copias de seguridad.
-- Servir las dependencias con versiones fijadas o integrarlas en un proceso de compilación.
-- Añadir pruebas automatizadas para los algoritmos de distribución y generación de PDF.
 - Validar los resultados con talleres y operadores de producción.
 - Evaluar usuarios, permisos y almacenamiento remoto para una futura versión multiusuario.
 
-## Personalización del agente de desarrollo
-
-El proyecto incluye configuraciones reutilizables para VS Code:
-
-- [`Senior Rails Full-Stack`](.github/agents/senior-rails-full-stack.agent.md): agente especializado en Rails, JavaScript, Hotwire, Tailwind, Bootstrap y HTML5.
-- [`Prompts reutilizables`](.github/prompts/): tareas para refactorizar modelos Rails, crear controladores Stimulus, generar componentes UI y mejorar interfaces.
-
 ## Licencia
 
-No se ha definido todavía una licencia para este proyecto.
+Software propietario. © Invertya. Todos los derechos reservados. Consulta [`LICENSE`](LICENSE).

@@ -10,9 +10,11 @@ permissions:
   pages: write
   id-token: write
 
+# Un solo despliegue a la vez. No se cancela el que está en curso: interrumpirlo
+# a medias hizo fallar un despliegue al fusionar varios PR seguidos.
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -22,16 +24,42 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Descargar código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Instalar dependencias de desarrollo
+        run: npm ci
+
+      - name: Comprobar sintaxis
+        run: npm run check
+
+      - name: Ejecutar pruebas
+        run: npm test
+
+      # Falla si css/tailwind.css no está al día con las clases usadas en el HTML y el JS.
+      - name: Comprobar CSS de Tailwind generado
+        run: npm run check:css
+
+      # Solo se publican los archivos que necesita la aplicación: ni pruebas,
+      # ni package.json, ni configuración del repositorio.
+      - name: Preparar sitio estático
+        run: |
+          mkdir _site
+          cp index.html tubular.html plate.html _site/
+          cp -r css js _site/
 
       - name: Configurar Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
-      - name: Preparar sitio estático
-        uses: actions/upload-pages-artifact@v3
+      - name: Subir sitio
+        uses: actions/upload-pages-artifact@v5
         with:
-          path: .
+          path: _site
 
       - name: Publicar sitio
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
