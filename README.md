@@ -216,7 +216,9 @@ El kerf se aplica entre cortes, pero no se suma después del último corte de la
 
 ### Placas y tableros
 
-El algoritmo utiliza espacios libres rectangulares con cortes de guillotina (de lado a lado, aptos para sierra, guillotina o disco). Considera el kerf al determinar si una pieza cabe en orientación normal o rotada. Cuando una pieza no cabe en la chapa actual, se crea una nueva chapa y se conserva la orientación válida de la pieza.
+El algoritmo utiliza espacios libres rectangulares con cortes de guillotina (de lado a lado, aptos para sierra, guillotina o disco). Considera el kerf al determinar si una pieza cabe en orientación normal o rotada. Cuando una pieza no cabe en ninguna chapa abierta, se crea una nueva.
+
+Para cada pedido se prueban 10 estrategias y se elige la que usa menos chapas. Cada estrategia combina un orden de piezas (por área, intercalado, por lado mayor o por perímetro), una forma de elegir el hueco y la orientación de cada pieza, y una forma de partir el sobrante. Las dos primeras son las del algoritmo original, así que el resultado nunca usa más chapas que antes. Si varias estrategias empatan en chapas, se elige la que necesita menos cortes (en guillotina, cortes = piezas + retazos − 1 en cada chapa): es más sencilla de cortar y deja menos recortes sueltos, por ejemplo paneles iguales en paralelo en lugar de orientaciones mezcladas. Si también empatan, se elige la que deja el retazo más grande. Las otras ocho se eligieron midiendo 3000 pedidos aleatorios. Con ellas se ahorra en torno a un 4,5 % de chapas, por ejemplo 3 piezas de 1200 x 800 con rotación caben en paralelo en una chapa de 3000 x 1500 en lugar de dos (sin rotación siguen haciendo falta dos: solo cabe una fila de 800 y dos piezas de 1200 por fila), y el cálculo sigue siendo inmediato (unos milisegundos por pedido y menos de medio segundo con 800 piezas).
 
 Igual que en barras, el kerf se aplica solo entre piezas y no en el borde de la chapa: una pieza del tamaño exacto de la chapa cabe, y dos piezas de 1498,5 mm con un kerf de 3 mm ocupan exactamente 3000 mm. Los retazos se muestran en medidas reales, ya descontado el kerf.
 

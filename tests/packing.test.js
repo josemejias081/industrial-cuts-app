@@ -1,11 +1,9 @@
-// Pruebas de caracterización del núcleo de cortes 2D.
-// Fijan el comportamiento ACTUAL para poder refactorizar con seguridad.
-// Las marcadas "comportamiento actual" documentan fallos conocidos de la
-// auditoría y deben cambiarse a propósito cuando se corrijan.
+// Pruebas del núcleo de cortes 2D: planos válidos (sin solapes, dentro de la
+// chapa, con kerf entre piezas y cortables en guillotina) y casos concretos.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
-    expandirPedido, intercalarOrden, buscarPiezaInvalida, empaquetarPiezas, calcularPlan2D, posicionRelativa
+    expandirPedido, intercalarOrden, buscarPiezaInvalida, empaquetarPiezas, ESTRATEGIAS, calcularPlan2D, posicionRelativa
 } = require('../js/core/packing.js');
 
 const CHAPA_GRANDE = { chW: 3000, chH: 1500 };
@@ -37,7 +35,29 @@ function verificarPlan(chapas, kerf, chW, chH) {
                 assert.ok(separadas, 'piezas solapadas');
             }
         }
+        assert.ok(esGuillotina(ch.piezas), 'el plano no se puede cortar en guillotina');
     }
+}
+
+// Un plano es de guillotina si se puede separar con cortes rectos de lado a lado
+// del trozo: hay una recta vertical u horizontal que no atraviesa ninguna pieza
+// y deja piezas a ambos lados, y cada lado vuelve a cumplirlo.
+function esGuillotina(piezas) {
+    if (piezas.length <= 1) return true;
+    const intentar = (inicio, fin) => {
+        for (const corte of new Set(piezas.map(fin))) {
+            const antes = piezas.filter(p => fin(p) <= corte + EPS);
+            const despues = piezas.filter(p => inicio(p) >= corte - EPS);
+            if (antes.length && despues.length && antes.length + despues.length === piezas.length) {
+                return esGuillotina(antes) && esGuillotina(despues);
+            }
+        }
+        return null;
+    };
+    const vertical = intentar(p => p.x, p => p.x + p.fw);
+    if (vertical !== null) return vertical;
+    const horizontal = intentar(p => p.y, p => p.y + p.fh);
+    return horizontal === true;
 }
 
 test('expandirPedido genera una pieza por unidad, de mayor a menor área', () => {
@@ -148,10 +168,84 @@ test('los retazos se devuelven en medidas reales (sin el kerf del borde)', () =>
     assert.deepEqual(plan.chapas[0].espacios, [{ x: 1004, y: 0, w: 1996, h: 1500 }]);
 });
 
-test('comportamiento actual: 3 piezas de 1200x800 usan 2 chapas aunque giradas caben en 1', () => {
-    // 3 x 800 = 2400 <= 3000 y 1200 <= 1500: el óptimo es 1 chapa. Mejora pendiente.
-    const plan = calcularPlan2D([pieza(1200, 800, 3)], { kerf: 0, permiteRotar: true, ...CHAPA_GRANDE });
+test('3 piezas de 1200x800 giradas caben en 1 chapa', () => {
+    // 3 x 800 = 2400 <= 3000 y 1200 <= 1500. El algoritmo original usaba 2 chapas.
+    const plan = calcularPlan2D([pieza(1200, 800, 3)], { kerf: 3, permiteRotar: true, ...CHAPA_GRANDE });
+    assert.equal(plan.chapas.length, 1);
+    // Sin girar ninguna no caben (2 x 1200 + 3 = 2403 y la tercera ya no entra).
+    assert.ok(plan.chapas[0].piezas.some(p => p.fw === 800 && p.fh === 1200), 'alguna pieza debe ir girada');
+    verificarPlan(plan.chapas, 3, 3000, 1500);
+});
+
+test('3 piezas de 1000x1500 caben en 1 chapa con o sin rotación permitida', () => {
+    for (const permiteRotar of [false, true]) {
+        const plan = calcularPlan2D([pieza(1000, 1500, 3)], { kerf: 0, permiteRotar, ...CHAPA_GRANDE });
+        assert.equal(plan.chapas.length, 1);
+    }
+});
+
+test('sin rotación permitida ninguna pieza se gira', () => {
+    const plan = calcularPlan2D([pieza(1200, 800, 3), pieza(500, 300, 4)], { kerf: 3, permiteRotar: false, ...CHAPA_GRANDE });
+    for (const p of plan.chapas.flatMap(c => c.piezas)) assert.deepEqual([p.fw, p.fh], [p.w, p.h]);
+});
+
+test('las dos primeras estrategias son las del algoritmo original', () => {
+    // Así el plan nunca usa más chapas que el algoritmo original.
+    assert.deepEqual(ESTRATEGIAS.slice(0, 2), [
+        { orden: 'area', eleccion: 'primero', corte: 'vertical' },
+        { orden: 'intercalado', eleccion: 'primero', corte: 'vertical' }
+    ]);
+});
+
+test('cada estrategia da planos válidos y de guillotina, y el plan nunca usa más chapas que el original', () => {
+    const azar = prng(31415);
+    for (let r = 0; r < 120; r++) {
+        const [chW, chH] = azar() < 0.5 ? [3000, 1500] : [2000, 1000];
+        const pedido = Array.from({ length: 1 + Math.floor(azar() * 6) }, (_, i) =>
+            pieza(Math.round((40 + azar() * (chW - 40)) * 2) / 2, Math.round((40 + azar() * (chH - 40)) * 2) / 2, 1 + Math.floor(azar() * 5), `p${i}`));
+        const kerf = [0, 3, 3.2, 4.5][Math.floor(azar() * 4)];
+        const permiteRotar = azar() < 0.7;
+        const todas = expandirPedido(pedido);
+        if (buscarPiezaInvalida(todas, permiteRotar, chW, chH)) continue;
+        const total = todas.length;
+        for (const estrategia of ESTRATEGIAS) {
+            const chapas = empaquetarPiezas(todas, kerf, permiteRotar, chW, chH, estrategia);
+            assert.equal(chapas.flatMap(c => c.piezas).length, total, 'faltan piezas');
+            verificarPlan(chapas, kerf, chW, chH);
+        }
+        const original = Math.min(
+            empaquetarPiezas(todas, kerf, permiteRotar, chW, chH).length,
+            empaquetarPiezas(intercalarOrden(todas), kerf, permiteRotar, chW, chH).length);
+        const plan = calcularPlan2D(pedido, { kerf, permiteRotar, chW, chH });
+        assert.ok(plan.chapas.length <= original, `caso ${r}: ${plan.chapas.length} chapas frente a ${original} del original`);
+    }
+});
+
+test('con las mismas chapas se prefiere el plan con menos cortes: paneles iguales en paralelo', () => {
+    // 3 x 1200 x 800 en 3000 x 1500 con rotación: lo más sencillo es girar los tres
+    // y ponerlos en paralelo (4 cortes), no mezclar orientaciones (6 cortes).
+    const plan = calcularPlan2D([pieza(1200, 800, 3)], { kerf: 3, permiteRotar: true, ...CHAPA_GRANDE });
+    assert.equal(plan.chapas.length, 1);
+    const [chapa] = plan.chapas;
+    assert.ok(chapa.piezas.every(p => p.fw === 800 && p.fh === 1200 && p.y === 0), 'deben ir en paralelo');
+    assert.equal(chapa.piezas.length + chapa.espacios.length - 1, 4, 'cortes');
+});
+
+test('sin rotación, 3 paneles de 1200x800 necesitan 2 chapas de 3000x1500', () => {
+    // Solo cabe una fila de 800 en 1500 y dos paneles de 1200 por fila en 3000.
+    const plan = calcularPlan2D([pieza(1200, 800, 3)], { kerf: 3, permiteRotar: false, ...CHAPA_GRANDE });
     assert.equal(plan.chapas.length, 2);
+});
+
+test('el verificador de guillotina detecta un plano que no se puede cortar así', () => {
+    // "Molinete": cuatro piezas alrededor de un hueco central; ningún corte recto
+    // de lado a lado las separa sin atravesar alguna.
+    const molinete = [
+        { x: 0, y: 0, fw: 200, fh: 100 }, { x: 200, y: 0, fw: 100, fh: 200 },
+        { x: 100, y: 200, fw: 200, fh: 100 }, { x: 0, y: 100, fw: 100, fh: 200 }
+    ];
+    assert.equal(esGuillotina(molinete), false);
+    assert.equal(esGuillotina([{ x: 0, y: 0, fw: 100, fh: 100 }, { x: 103, y: 0, fw: 100, fh: 100 }]), true);
 });
 
 test('posicionRelativa expresa la pieza en % de la chapa', () => {
