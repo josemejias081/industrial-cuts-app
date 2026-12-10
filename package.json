@@ -6,7 +6,7 @@
   "license": "UNLICENSED",
   "scripts": {
     "test": "node --test tests/",
-    "check": "node --check js/common.js && node --check js/tubular.js && node --check js/plate.js && node --check js/core/linear.js && node --check js/core/packing.js"
+    "check": "node --check js/common.js && node --check js/tubular.js && node --check js/plate.js && node --check js/core/linear.js && node --check js/core/packing.js && node --check js/core/input.js"
   },
   "engines": {
     "node": ">=18"

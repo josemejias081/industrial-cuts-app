@@ -11,6 +11,11 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
     'use strict';
 
+    // Redondeo a micras para evitar errores de coma flotante con medidas decimales.
+    function redondear(valor) {
+        return Math.round(valor * 1e6) / 1e6;
+    }
+
     // Convierte el pedido [{ w, h, c, n, id }] en una pieza por unidad, de mayor a menor área.
     function expandirPedido(pedido) {
         const todas = [];
@@ -31,21 +36,30 @@
     }
 
     // Primera pieza que no cabe en la chapa en ninguna orientación permitida.
-    function buscarPiezaInvalida(piezas, kerf, permiteRotar, chW, chH) {
+    // El kerf no cuenta en el borde: una pieza del tamaño exacto de la chapa cabe.
+    function buscarPiezaInvalida(piezas, permiteRotar, chW, chH) {
         return piezas.find(p => {
-            const cabeNormal = p.w + kerf <= chW && p.h + kerf <= chH;
-            const cabeRotada = permiteRotar && p.h + kerf <= chW && p.w + kerf <= chH;
+            const cabeNormal = p.w <= chW && p.h <= chH;
+            const cabeRotada = permiteRotar && p.h <= chW && p.w <= chH;
             return !cabeNormal && !cabeRotada;
         });
     }
 
     // Empaquetado por espacios libres con cortes de guillotina.
-    // Cada pieza ocupa (w + kerf) x (h + kerf). Devuelve [{ piezas, espacios }].
+    //
+    // Cada pieza reserva (w + kerf) x (h + kerf): su medida más el corte que la
+    // separa de la siguiente. Para que el kerf no cuente en el borde, se empaqueta
+    // sobre una chapa virtual de (chW + kerf) x (chH + kerf): la última pieza de una
+    // fila puede llegar justo al borde real. Así, x + fw <= chW siempre.
+    //
+    // Devuelve [{ piezas, espacios }]; los espacios (retazos) en medidas reales.
     function empaquetarPiezas(piezas, kerf, permiteRotar, chW, chH) {
+        const anchoVirtual = redondear(chW + kerf);
+        const altoVirtual = redondear(chH + kerf);
         const chapas = [];
         piezas.forEach(p => {
             let puesto = false;
-            const pw = p.w + kerf, ph = p.h + kerf;
+            const pw = redondear(p.w + kerf), ph = redondear(p.h + kerf);
 
             for (const ch of chapas) {
                 for (let s = 0; s < ch.espacios.length; s++) {
@@ -55,9 +69,9 @@
                     if (cabeN || cabeR) {
                         let fW = pw, fH = ph;
                         if (cabeR && (!cabeN || (esp.w - ph < esp.w - pw))) { fW = ph; fH = pw; }
-                        ch.piezas.push({ ...p, x: esp.x, y: esp.y, fw: fW - kerf, fh: fH - kerf });
-                        const eD = { x: esp.x + fW, y: esp.y, w: esp.w - fW, h: esp.h };
-                        const eA = { x: esp.x, y: esp.y + fH, w: fW, h: esp.h - fH };
+                        ch.piezas.push({ ...p, x: esp.x, y: esp.y, fw: redondear(fW - kerf), fh: redondear(fH - kerf) });
+                        const eD = { x: redondear(esp.x + fW), y: esp.y, w: redondear(esp.w - fW), h: esp.h };
+                        const eA = { x: esp.x, y: redondear(esp.y + fH), w: fW, h: redondear(esp.h - fH) };
                         ch.espacios.splice(s, 1);
                         if (eD.w > 1) ch.espacios.push(eD);
                         if (eA.h > 1) ch.espacios.push(eA);
@@ -69,34 +83,46 @@
                 if (puesto) break;
             }
             if (!puesto) {
-                const cabeNormal = p.w + kerf <= chW && p.h + kerf <= chH;
-                const fW = cabeNormal ? p.w + kerf : p.h + kerf;
-                const fH = cabeNormal ? p.h + kerf : p.w + kerf;
+                const cabeNormal = p.w <= chW && p.h <= chH;
+                const fW = cabeNormal ? pw : ph;
+                const fH = cabeNormal ? ph : pw;
                 chapas.push({
-                    piezas: [{ ...p, x: 0, y: 0, fw: fW - kerf, fh: fH - kerf }],
+                    piezas: [{ ...p, x: 0, y: 0, fw: redondear(fW - kerf), fh: redondear(fH - kerf) }],
                     espacios: [
-                        { x: fW, y: 0, w: chW - fW, h: chH },
-                        { x: 0, y: fH, w: fW, h: chH - fH }
+                        { x: fW, y: 0, w: redondear(anchoVirtual - fW), h: altoVirtual },
+                        { x: 0, y: fH, w: fW, h: redondear(altoVirtual - fH) }
                     ].filter(espacio => espacio.w > 1 && espacio.h > 1)
                 });
             }
+        });
+
+        // Cada espacio virtual incluye un kerf al final (un corte o el borde virtual):
+        // la medida real aprovechable es la virtual menos el kerf.
+        chapas.forEach(ch => {
+            ch.espacios = ch.espacios
+                .map(e => ({ x: e.x, y: e.y, w: redondear(e.w - kerf), h: redondear(e.h - kerf) }))
+                .filter(e => e.w > 0 && e.h > 0);
         });
         return chapas;
     }
 
     // Plan completo: valida, prueba dos órdenes y se queda con el de menos chapas.
-    // Devuelve { chapas } o { piezaInvalida } si alguna pieza no cabe.
+    // Devuelve { chapas, piezaInvalida, chapasExtraPorKerf }.
+    // chapasExtraPorKerf: chapas de más respecto al mismo cálculo sin kerf, para
+    // avisar al planificador (opción estricta: nunca se cortan piezas más cortas).
     function calcularPlan2D(pedido, { kerf, permiteRotar, chW, chH }) {
         const todas = expandirPedido(pedido);
-        const piezaInvalida = buscarPiezaInvalida(todas, kerf, permiteRotar, chW, chH);
-        if (piezaInvalida) return { piezaInvalida, chapas: [] };
+        const piezaInvalida = buscarPiezaInvalida(todas, permiteRotar, chW, chH);
+        if (piezaInvalida) return { piezaInvalida, chapas: [], chapasExtraPorKerf: 0 };
 
-        const resultados = [
-            empaquetarPiezas(todas, kerf, permiteRotar, chW, chH),
-            empaquetarPiezas(intercalarOrden(todas), kerf, permiteRotar, chW, chH)
-        ];
-        const chapas = resultados.reduce((mejor, actual) => actual.length < mejor.length ? actual : mejor);
-        return { chapas, piezaInvalida: null };
+        const mejorPlan = k => [
+            empaquetarPiezas(todas, k, permiteRotar, chW, chH),
+            empaquetarPiezas(intercalarOrden(todas), k, permiteRotar, chW, chH)
+        ].reduce((mejor, actual) => actual.length < mejor.length ? actual : mejor);
+
+        const chapas = mejorPlan(kerf);
+        const chapasExtraPorKerf = kerf > 0 ? Math.max(0, chapas.length - mejorPlan(0).length) : 0;
+        return { chapas, piezaInvalida: null, chapasExtraPorKerf };
     }
 
     return { expandirPedido, intercalarOrden, buscarPiezaInvalida, empaquetarPiezas, calcularPlan2D };

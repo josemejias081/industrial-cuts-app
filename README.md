@@ -167,8 +167,10 @@ Claves principales:
 | `indcut-theme` | Preferencia de modo claro u oscuro. |
 | `wf_longitud` | Longitud de barra base. |
 | `wf_kerf` | Kerf utilizado para barras y perfiles. |
+| `wf_kerf_configured` | Indica que el usuario ya configuró el kerf de barras. |
 | `wf_cortes` | Pedido de cortes lineales. |
 | `wf_tipo_chapa` | Medida comercial de chapa seleccionada. |
+| `wf_espesor_chapa` | Espesor informativo de la chapa. |
 | `wf_biz_2d` | Pedido de piezas para placas y tableros. |
 
 La información es específica del navegador y del dispositivo. Limpiar los datos del sitio elimina los proyectos almacenados localmente.
@@ -189,9 +191,16 @@ El kerf se aplica entre cortes, pero no se suma después del último corte de la
 
 ### Placas y tableros
 
-El algoritmo utiliza espacios libres rectangulares y considera el kerf al determinar si una pieza cabe en orientación normal o rotada. Cuando una pieza no cabe en la chapa actual, se crea una nueva chapa y se conserva la orientación válida de la pieza.
+El algoritmo utiliza espacios libres rectangulares con cortes de guillotina (de lado a lado, aptos para sierra, guillotina o disco). Considera el kerf al determinar si una pieza cabe en orientación normal o rotada. Cuando una pieza no cabe en la chapa actual, se crea una nueva chapa y se conserva la orientación válida de la pieza.
 
-Las coordenadas `X` e `Y` de los reportes representan la posición de cada pieza dentro del tablero seleccionado, expresada en milímetros.
+Igual que en barras, el kerf se aplica solo entre piezas y no en el borde de la chapa: una pieza del tamaño exacto de la chapa cabe, y dos piezas de 1498,5 mm con un kerf de 3 mm ocupan exactamente 3000 mm. Los retazos se muestran en medidas reales, ya descontado el kerf.
+
+### Medidas, kerf y aviso de kerf
+
+- Las medidas y el kerf admiten decimales (por ejemplo, 2,5 o 3,2 mm). La cantidad debe ser un número entero mayor que 0.
+- Se rechazan medidas negativas o iguales a 0, y piezas que no caben en el material seleccionado.
+- No se permite reducir la barra, cambiar la medida de chapa ni desactivar la rotación si alguna pieza del pedido dejaría de caber.
+- Criterio estricto: una pieza nunca se planifica más corta por culpa del kerf. Si el kerf obliga a usar más barras o tableros que un corte sin kerf, la pantalla y el PDF muestran un aviso para que el planificador lo revise y, si procede, lo anote en Observaciones.
 
 ## Flujo recomendado
 

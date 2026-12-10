@@ -22,16 +22,18 @@ function prng(semilla) {
 }
 
 // Comprueba que cada pieza está dentro de la chapa y que no se solapa con otra
-// (contando el kerf a la derecha y debajo de cada pieza, como hace el algoritmo).
+// (al menos un kerf entre piezas; en el borde de la chapa no hace falta kerf).
+// Tolerancia de 1 nm para las sumas en coma flotante del propio verificador.
+const EPS = 1e-6;
 function verificarPlan(chapas, kerf, chW, chH) {
     for (const ch of chapas) {
         for (const a of ch.piezas) {
             assert.ok(a.x >= 0 && a.y >= 0, 'coordenadas negativas');
-            assert.ok(a.x + a.fw <= chW && a.y + a.fh <= chH, 'pieza fuera de la chapa');
+            assert.ok(a.x + a.fw <= chW + EPS && a.y + a.fh <= chH + EPS, 'pieza fuera de la chapa');
             for (const b of ch.piezas) {
                 if (a === b) continue;
-                const separadas = a.x + a.fw + kerf <= b.x || b.x + b.fw + kerf <= a.x
-                    || a.y + a.fh + kerf <= b.y || b.y + b.fh + kerf <= a.y;
+                const separadas = a.x + a.fw + kerf <= b.x + EPS || b.x + b.fw + kerf <= a.x + EPS
+                    || a.y + a.fh + kerf <= b.y + EPS || b.y + b.fh + kerf <= a.y + EPS;
                 assert.ok(separadas, 'piezas solapadas');
             }
         }
@@ -50,8 +52,8 @@ test('intercalarOrden alterna extremos', () => {
 
 test('buscarPiezaInvalida respeta la rotación permitida', () => {
     const alta = pieza(1000, 2000);
-    assert.equal(buscarPiezaInvalida([alta], 0, true, 3000, 1500), undefined);
-    assert.equal(buscarPiezaInvalida([alta], 0, false, 3000, 1500), alta);
+    assert.equal(buscarPiezaInvalida([alta], true, 3000, 1500), undefined);
+    assert.equal(buscarPiezaInvalida([alta], false, 3000, 1500), alta);
 });
 
 test('calcularPlan2D devuelve la pieza inválida sin chapas', () => {
@@ -86,7 +88,7 @@ test('sin solapes ni piezas fuera de la chapa en 300 pedidos aleatorios', () => 
         const n = 1 + Math.floor(azar() * 12);
         const pedido = Array.from({ length: n }, (_, i) =>
             pieza(50 + Math.floor(azar() * 1400), 50 + Math.floor(azar() * 1400), 1, `p${i}`));
-        const kerf = Math.floor(azar() * 5);
+        const kerf = Math.round(azar() * 50) / 10;
         const permiteRotar = azar() < 0.7;
         const plan = calcularPlan2D(pedido, { kerf, permiteRotar, ...CHAPA_GRANDE });
         assert.equal(plan.chapas.flatMap(c => c.piezas).length, n, 'faltan piezas');
@@ -101,10 +103,49 @@ test('empaquetarPiezas no modifica las piezas de entrada', () => {
     assert.deepEqual(entrada, copia);
 });
 
-test('comportamiento actual: el kerf cuenta también en el borde de la chapa', () => {
-    // Decisión del usuario: el kerf NO debe contar en el borde. Cambiará.
+test('el kerf no cuenta en el borde: una pieza del tamaño de la chapa cabe', () => {
     const plan = calcularPlan2D([pieza(3000, 1500)], { kerf: 3, permiteRotar: true, ...CHAPA_GRANDE });
-    assert.equal(plan.piezaInvalida.w, 3000);
+    assert.equal(plan.piezaInvalida, null);
+    assert.equal(plan.chapas.length, 1);
+    assert.deepEqual(plan.chapas[0].espacios, []);
+});
+
+test('el kerf no cuenta en el borde: dos piezas + un corte llenan la chapa exacta', () => {
+    // 1498,5 + 3 + 1498,5 = 3000
+    const plan = calcularPlan2D([pieza(1498.5, 1500, 2)], { kerf: 3, permiteRotar: false, ...CHAPA_GRANDE });
+    assert.equal(plan.chapas.length, 1);
+    assert.deepEqual(plan.chapas[0].piezas.map(p => p.x), [0, 1501.5]);
+    assert.equal(plan.chapasExtraPorKerf, 0);
+});
+
+test('opción estricta: 3 x 1000 con kerf 3 en 3000 no caben juntas y se avisa', () => {
+    // Ejemplo del taller: 1000 + 3 + 1000 + 3 + 1000 = 3006 > 3000.
+    const plan = calcularPlan2D([pieza(1000, 1500, 3)], { kerf: 3, permiteRotar: false, ...CHAPA_GRANDE });
+    assert.equal(plan.chapas.length, 2);
+    assert.equal(plan.chapasExtraPorKerf, 1);
+    for (const p of plan.chapas.flatMap(c => c.piezas)) assert.deepEqual([p.fw, p.fh], [1000, 1500]);
+    verificarPlan(plan.chapas, 3, 3000, 1500);
+});
+
+test('sin kerf no hay aviso', () => {
+    const plan = calcularPlan2D([pieza(1000, 1500, 3)], { kerf: 0, permiteRotar: false, ...CHAPA_GRANDE });
+    assert.equal(plan.chapas.length, 1);
+    assert.equal(plan.chapasExtraPorKerf, 0);
+});
+
+test('admite medidas y kerf decimales sin errores de coma flotante', () => {
+    // 10 piezas de 299,7 con kerf 0,3: 10 x 299,7 + 9 x 0,3 = 2999,7 <= 3000
+    const plan = calcularPlan2D([pieza(299.7, 1500, 10)], { kerf: 0.3, permiteRotar: false, ...CHAPA_GRANDE });
+    assert.equal(plan.chapas.length, 1);
+    verificarPlan(plan.chapas, 0.3, 3000, 1500);
+    const xs = plan.chapas[0].piezas.map(p => p.x);
+    assert.equal(xs[xs.length - 1], 2700);
+});
+
+test('los retazos se devuelven en medidas reales (sin el kerf del borde)', () => {
+    // Pieza 1000x1500, kerf 4: queda un retazo a la derecha de 3000 - 1000 - 4 = 1996.
+    const plan = calcularPlan2D([pieza(1000, 1500)], { kerf: 4, permiteRotar: false, ...CHAPA_GRANDE });
+    assert.deepEqual(plan.chapas[0].espacios, [{ x: 1004, y: 0, w: 1996, h: 1500 }]);
 });
 
 test('comportamiento actual: 3 piezas de 1200x800 usan 2 chapas aunque giradas caben en 1', () => {
