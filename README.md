@@ -56,6 +56,20 @@ Disponible en [`plate.html`](plate.html).
   - Recuadro para observaciones.
   - Firma del operario y fecha.
 
+### Curvado de tubos y chapas
+
+Disponible en [`bending.html`](bending.html). Diseño completo en [`docs/curvado/diseno_modulo_curvado.md`](docs/curvado/diseno_modulo_curvado.md).
+
+- Tipos de material: tubo redondo, cuadrado y rectangular (indicando qué lado queda en el plano del círculo), chapa rolada (curvada por el espesor y colocada de perfil) y chapa a láser (segmentos de aro cortados planos).
+- Diámetro medido por la cara interior, el eje o la exterior; ángulo total (arcos parciales) y número de piezas iguales.
+- Cálculo sobre la fibra neutra: ángulo, desarrollo, cuerda, flecha y arco de cada cara.
+- Margen recto por extremo (el tramo que la curvadora deja sin curvar): el largo de corte es el desarrollo más dos márgenes, redondeado hacia arriba a 0,1 mm.
+- Cálculo en vivo, sin botones: el plano y los resultados se actualizan al escribir.
+- Plano acotado en pantalla (SVG) y en el PDF: el aro completo con sus divisiones y diámetros, y la pieza aparte con la cuerda, la flecha y los tramos rectos.
+- Plan de cortes en el propio módulo: las piezas de tubo se reparten en barras (como en Barras y perfiles) y las de chapa rolada en chapas comerciales (como en Placas y tableros), con kerf.
+- Comparación con curvar una sola pieza continua y cortarla después, que pierde el margen recto solo dos veces.
+- Salidas: PDF con el plano, las tablas y el plan de cortes; en chapa a láser, además, DXF de la pieza a escala 1:1 en mm.
+
 ### Sistema visual
 
 - Modo claro y modo oscuro.
@@ -124,16 +138,19 @@ industrial-cuts-app/
 ├── index.html
 ├── tubular.html
 ├── plate.html
+├── bending.html
 ├── css/
 │   ├── common.css
 │   ├── tailwind.css       # generado con npm run build:css
 │   ├── index.css
 │   ├── plate.css
+│   ├── bending.css
 │   └── tubular.css
 ├── js/
 │   ├── common.js          # tema claro/oscuro e iconos
 │   ├── tubular.js         # página de barras y perfiles
 │   ├── plate.js           # página de placas y tableros
+│   ├── bending.js         # página de curvado
 │   ├── vendor/            # bibliotecas de terceros con versión fijada
 │   └── core/              # lógica sin DOM, probada con node:test
 │       ├── linear.js      # distribución de cortes lineales
@@ -141,7 +158,11 @@ industrial-cuts-app/
 │       ├── input.js       # lectura y validación de entradas
 │       ├── storage.js     # lectura segura de localStorage
 │       ├── report.js      # partes comunes de los PDF
-│       └── plano-pdf.js   # plano vectorial de cada chapa en el PDF
+│       ├── plano-pdf.js   # plano vectorial de cada chapa en el PDF
+│       ├── bending.js     # geometría del curvado y plan de cortes
+│       ├── plano-curvado.js # plano acotado del curvado (SVG y PDF)
+│       └── dxf.js         # DXF de la pieza de chapa a láser
+├── docs/                  # documentación de diseño (no se publica)
 ├── tests/                 # pruebas automatizadas (npm test)
 ├── package.json           # solo para desarrollo: no hace falta para ejecutar la app
 ├── tailwind.config.js     # configuración de Tailwind (desarrollo)
@@ -195,6 +216,7 @@ Claves principales:
 | `wf_kerf_2d` | Kerf utilizado para placas y tableros. |
 | `wf_precio_tablero` | Costo por tablero. |
 | `wf_rotar_2d` | Permitir rotación de piezas (`1` o `0`). |
+| `wf_curvado` | Datos del módulo de curvado (tipo, medidas, barra o chapa y kerf). |
 
 La información es específica del navegador y del dispositivo. Limpiar los datos del sitio elimina los proyectos almacenados localmente.
 

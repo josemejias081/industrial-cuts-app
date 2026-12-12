@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IndCut Pro | Curvado</title>
+    <script src="js/vendor/lucide-1.89.0.min.js"></script>
+    <script src="js/vendor/jspdf-4.2.1.umd.min.js"></script>
+    <script src="js/vendor/jspdf-autotable-5.0.9.min.js"></script>
+    <link rel="stylesheet" href="css/common.css?v=2">
+    <!-- Mismo tema que Placas y tableros (fondo, colores, plano de chapas). -->
+    <link rel="stylesheet" href="css/plate.css?v=3">
+    <link rel="stylesheet" href="css/bending.css?v=1">
+    <!-- Tailwind compilado (npm run build:css). Va después de los CSS propios, el mismo orden que tenía el CDN. -->
+    <link rel="stylesheet" href="css/tailwind.css?v=1">
+    <script>document.documentElement.dataset.theme = localStorage.getItem('indcut-theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
+</head>
+<body class="grid-pattern p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto">
+        <header class="flex items-center justify-between border-b border-slate-800 pb-5">
+            <a href="index.html" class="flex items-center gap-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-[#121212]" aria-label="IndCut Pro, inicio">
+                <span class="rounded-lg bg-blue-600 p-2 text-white">
+                    <i data-lucide="layers" class="h-6 w-6" aria-hidden="true"></i>
+                </span>
+                <span class="text-xl font-black tracking-tight text-white">IndCut<span class="text-blue-500">Pro</span></span>
+            </a>
+            <span class="hidden items-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-500 sm:flex">
+                <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+                Curvado de tubos y chapas
+            </span>
+            <button type="button" onclick="toggleTheme()" class="theme-toggle rounded-xl border border-slate-700 p-2 text-slate-400 transition hover:border-blue-600 hover:text-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-600" aria-label="Cambiar a modo claro">
+                <i data-lucide="sun" class="theme-dark-only h-5 w-5" aria-hidden="true"></i>
+                <i data-lucide="moon" class="theme-light-only h-5 w-5" aria-hidden="true"></i>
+            </button>
+        </header>
+
+        <div class="mt-8 grid lg:grid-cols-12 gap-10">
+            <!-- Datos -->
+            <form id="formCurvado" class="lg:col-span-4 space-y-6" onsubmit="return false" novalidate>
+                <section class="bg-slate-900 p-6 sm:p-8 rounded-[2.5rem] border border-slate-800 shadow-2xl" aria-labelledby="tituloMaterial">
+                    <h2 id="tituloMaterial" class="text-xs font-black text-blue-500 mb-5 uppercase tracking-widest italic">Material</h2>
+                    <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tipo de material">
+                        <button type="button" data-tipo="tubo_redondo" class="boton-tipo" role="radio" aria-checked="false"><i data-lucide="circle" class="h-4 w-4" aria-hidden="true"></i>Tubo redondo</button>
+                        <button type="button" data-tipo="tubo_cuadrado" class="boton-tipo" role="radio" aria-checked="false"><i data-lucide="square" class="h-4 w-4" aria-hidden="true"></i>Tubo cuadrado</button>
+                        <button type="button" data-tipo="tubo_rectangular" class="boton-tipo" role="radio" aria-checked="false"><i data-lucide="rectangle-horizontal" class="h-4 w-4" aria-hidden="true"></i>Tubo rectangular</button>
+                        <button type="button" data-tipo="chapa_rolada" class="boton-tipo" role="radio" aria-checked="false"><i data-lucide="cylinder" class="h-4 w-4" aria-hidden="true"></i>Chapa rolada</button>
+                        <button type="button" data-tipo="chapa_laser" class="boton-tipo col-span-2" role="radio" aria-checked="false"><i data-lucide="zap" class="h-4 w-4" aria-hidden="true"></i>Chapa a láser (sin curvar)</button>
+                    </div>
+
+                    <div class="mt-6 grid grid-cols-2 gap-4">
+                        <label class="campo col-span-2" data-tipos="tubo_redondo"><span>Ø del tubo (mm)</span><input id="diametroTubo" type="text" inputmode="decimal" autocomplete="off"></label>
+                        <label class="campo col-span-2" data-tipos="tubo_cuadrado"><span>Lado (mm)</span><input id="lado" type="text" inputmode="decimal" autocomplete="off"></label>
+                        <label class="campo" data-tipos="tubo_rectangular"><span>Alto (mm)</span><input id="alto" type="text" inputmode="decimal" autocomplete="off"></label>
+                        <label class="campo" data-tipos="tubo_rectangular"><span>Ancho (mm)</span><input id="ancho" type="text" inputmode="decimal" autocomplete="off"></label>
+                        <label class="campo col-span-2" data-tipos="tubo_rectangular">
+                            <span>Lado en el plano del círculo</span>
+                            <select id="ladoEnPlano">
+                                <option value="alto">El alto (curvado por el lado mayor)</option>
+                                <option value="ancho">El ancho (curvado por el lado menor)</option>
+                            </select>
+                            <small>Es el lado que queda en dirección radial, de dentro hacia fuera del círculo.</small>
+                        </label>
+                        <label class="campo" data-tipos="chapa_laser"><span>Ø interior (mm)</span><input id="diametroInterior" type="text" inputmode="decimal" autocomplete="off"></label>
+                        <label class="campo" data-tipos="chapa_laser"><span>Ø exterior (mm)</span><input id="diametroExterior" type="text" inputmode="decimal" autocomplete="off"></label>
+                        <label class="campo" data-tipos="tubo_redondo tubo_cuadrado tubo_rectangular chapa_rolada chapa_laser">
+                            <span id="etiquetaEspesor">Espesor (mm)</span><input id="espesor" type="text" inputmode="decimal" autocomplete="off">
+                        </label>
+                        <label class="campo" data-tipos="chapa_rolada">
+                            <span>Ancho = altura (mm)</span><input id="anchoChapa" type="text" inputmode="decimal" autocomplete="off">
+                        </label>
+                    </div>
+                    <p class="ayuda mt-3" data-tipos="chapa_rolada">La chapa se curva por el espesor y se coloca de perfil: el espesor apoya en la superficie y el ancho es la altura de la pieza.</p>
+                    <p class="ayuda mt-3" data-tipos="chapa_laser">Los segmentos del aro se cortan planos con el láser: no pasan por la curvadora y no llevan margen recto.</p>
+                </section>
+
+                <section class="bg-slate-900 p-6 sm:p-8 rounded-[2.5rem] border border-slate-800 shadow-2xl" aria-labelledby="tituloGeometria">
+                    <h2 id="tituloGeometria" class="text-xs font-black text-blue-500 mb-5 uppercase tracking-widest italic">Curvado</h2>
+                    <div class="grid grid-cols-2 gap-4">
+                        <label class="campo" data-tipos="tubo_redondo tubo_cuadrado tubo_rectangular chapa_rolada"><span>Diámetro (mm)</span><input id="diametro" type="text" inputmode="decimal" autocomplete="off"></label>
+                        <label class="campo" data-tipos="tubo_redondo tubo_cuadrado tubo_rectangular chapa_rolada">
+                            <span>Medido por la cara</span>
+                            <select id="cara">
+                                <option value="interior">Interior</option>
+                                <option value="eje">Eje</option>
+                                <option value="exterior">Exterior</option>
+                            </select>
+                        </label>
+                        <label class="campo"><span>Ángulo total (°)</span><input id="anguloTotal" type="text" inputmode="decimal" autocomplete="off"></label>
+                        <label class="campo"><span>Piezas</span><input id="piezas" type="text" inputmode="numeric" autocomplete="off"></label>
+                        <label class="campo col-span-2" data-tipos="tubo_redondo tubo_cuadrado tubo_rectangular chapa_rolada">
+                            <span>Margen recto por extremo (mm)</span><input id="margen" type="text" inputmode="decimal" autocomplete="off">
+                            <small>Tramo que la curvadora deja recto en cada punta. Se corta y se desecha después de curvar.</small>
+                        </label>
+                    </div>
+                </section>
+
+                <section class="bg-slate-900 p-6 sm:p-8 rounded-[2.5rem] border border-slate-800 shadow-2xl" data-tipos="tubo_redondo tubo_cuadrado tubo_rectangular chapa_rolada" aria-labelledby="tituloCortes">
+                    <h2 id="tituloCortes" class="text-xs font-black text-blue-500 mb-5 uppercase tracking-widest italic">Material para cortar</h2>
+                    <div class="grid grid-cols-2 gap-4">
+                        <label class="campo" data-tipos="tubo_redondo tubo_cuadrado tubo_rectangular"><span>Largo de la barra (mm)</span><input id="longitudBarra" type="text" inputmode="decimal" autocomplete="off"></label>
+                        <label class="campo" data-tipos="chapa_rolada">
+                            <span>Chapa comercial</span>
+                            <select id="tipoChapa">
+                                <option value="3000x1500">3000 x 1500 mm</option>
+                                <option value="2000x1000">2000 x 1000 mm</option>
+                            </select>
+                        </label>
+                        <label class="campo"><span>Kerf (mm)</span><input id="kerf" type="text" inputmode="decimal" autocomplete="off"></label>
+                        <label class="campo-check col-span-2" data-tipos="chapa_rolada"><input id="permiteRotar" type="checkbox" class="w-5 h-5 accent-blue-600"><span>Permitir rotar las piezas en la chapa</span></label>
+                    </div>
+                </section>
+
+                <section class="bg-slate-900 p-6 sm:p-8 rounded-[2.5rem] border border-slate-800 shadow-2xl">
+                    <label class="campo"><span>Referencia del trabajo (opcional)</span><input id="referencia" type="text" maxlength="80" autocomplete="off" placeholder="Ej.: Barandilla escalera, obra Centro"></label>
+                </section>
+            </form>
+
+            <!-- Resultados -->
+            <div class="lg:col-span-8 space-y-8" aria-live="polite">
+                <div id="mensajes" class="space-y-3"></div>
+                <div id="resultados" class="hidden space-y-8">
+                    <div id="stats" class="grid grid-cols-2 xl:grid-cols-4 gap-4"></div>
+
+                    <div class="grid xl:grid-cols-2 gap-6">
+                        <figure class="bg-slate-900 p-4 sm:p-6 rounded-[2rem] border border-slate-800">
+                            <figcaption class="mb-3 text-[10px] font-bold uppercase italic text-blue-500">Aro completo</figcaption>
+                            <div id="svgAro"></div>
+                        </figure>
+                        <figure class="bg-slate-900 p-4 sm:p-6 rounded-[2rem] border border-slate-800">
+                            <figcaption class="mb-3 text-[10px] font-bold uppercase italic text-blue-500">Pieza</figcaption>
+                            <div id="svgPieza"></div>
+                        </figure>
+                    </div>
+
+                    <div class="bg-slate-900 p-4 sm:p-6 rounded-[2rem] border border-slate-800 overflow-x-auto">
+                        <h3 class="mb-3 text-[10px] font-bold uppercase italic text-blue-500">Medidas de cada pieza por cara</h3>
+                        <table class="tabla-caras w-full text-sm">
+                            <thead><tr><th scope="col">Cara</th><th scope="col">Radio</th><th scope="col">Cuerda</th><th scope="col">Flecha</th><th scope="col">Arco</th></tr></thead>
+                            <tbody id="tablaCaras"></tbody>
+                        </table>
+                    </div>
+
+                    <div id="planCortes" class="space-y-6"></div>
+
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <button type="button" id="btnPDF" onclick="exportarPDF()" class="w-full bg-white text-slate-900 py-5 rounded-[2rem] font-black text-lg hover:bg-blue-600 hover:text-white transition-all shadow-2xl flex justify-center items-center gap-3">
+                            <i data-lucide="printer" aria-hidden="true"></i> PLANO TÉCNICO (PDF)
+                        </button>
+                        <button type="button" id="btnDXF" onclick="exportarDXF()" class="hidden w-full bg-blue-600 text-white py-5 rounded-[2rem] font-black text-lg hover:bg-blue-500 transition-all shadow-2xl flex justify-center items-center gap-3">
+                            <i data-lucide="file-down" aria-hidden="true"></i> PIEZA PARA LÁSER (DXF)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/common.js" defer></script>
+    <script src="js/core/linear.js" defer></script>
+    <script src="js/core/packing.js?v=2" defer></script>
+    <script src="js/core/input.js" defer></script>
+    <script src="js/core/storage.js" defer></script>
+    <script src="js/core/report.js?v=3" defer></script>
+    <script src="js/core/plano-pdf.js" defer></script>
+    <script src="js/core/bending.js" defer></script>
+    <script src="js/core/plano-curvado.js" defer></script>
+    <script src="js/core/dxf.js" defer></script>
+    <script src="js/bending.js" defer></script>
+</body>
+</html>

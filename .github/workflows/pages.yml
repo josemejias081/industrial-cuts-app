@@ -49,7 +49,7 @@ jobs:
       - name: Preparar sitio estático
         run: |
           mkdir _site
-          cp index.html tubular.html plate.html _site/
+          cp index.html tubular.html plate.html bending.html _site/
           cp -r css js _site/
 
       - name: Configurar Pages
