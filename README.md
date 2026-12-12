@@ -306,4 +306,4 @@ Antes de entregar cambios:
 
 ## Licencia
 
-Software propietario. © Invertya. Todos los derechos reservados. Consulta [`LICENSE`](LICENSE).
+Software propietario. © Mejias Group C.A. Todos los derechos reservados. Consulta [`LICENSE`](LICENSE).
