@@ -1,0 +1,74 @@
+/* Módulo de curvado. Se carga después de plate.css (tema compartido). */
+
+/* --- Formulario ---------------------------------------------------------- */
+.campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.campo > span { font-size: 10px; font-weight: 700; text-transform: uppercase; font-style: italic; color: #a1a1aa; }
+.campo input, .campo select {
+    width: 100%; background-color: #1e293b; border: 1px solid #334155; border-radius: 1rem;
+    padding: 0.75rem 0.9rem; color: #f8fafc; font-weight: 900; outline: none;
+}
+.campo select { font-weight: 700; font-size: 0.85rem; }
+.campo select option { background-color: #0f172a; color: #f8fafc; }
+.campo input:focus, .campo select:focus { border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.35); }
+.campo input[aria-invalid="true"] { border-color: #f87171; }
+.campo small, .ayuda { font-size: 11px; line-height: 1.4; color: #a1a1aa; }
+.campo-check { display: flex; align-items: center; gap: 0.75rem; font-size: 0.8rem; font-weight: 700; color: #d4d4d8; }
+
+.boton-tipo {
+    display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+    padding: 0.75rem 0.5rem; border-radius: 1rem; border: 1px solid #334155;
+    background-color: #1e293b; color: #d4d4d8; font-size: 0.75rem; font-weight: 800;
+    transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+}
+.boton-tipo:hover { border-color: #3b82f6; }
+.boton-tipo:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
+.boton-tipo[aria-checked="true"] { background-color: #2563eb; border-color: #2563eb; color: #ffffff; }
+
+[data-oculto="true"] { display: none !important; }
+
+/* --- Mensajes ------------------------------------------------------------ */
+.aviso-error { background-color: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.45); color: #fca5a5; }
+
+/* --- Plano SVG ----------------------------------------------------------- */
+.plano-curvado { width: 100%; height: auto; display: block; }
+.plano-curvado * { vector-effect: non-scaling-stroke; }
+.plano-curvado .pc-pieza { fill: none; stroke: #e2e8f0; stroke-width: 2; }
+.plano-curvado .pc-eje { fill: none; stroke: #64748b; stroke-width: 1; stroke-dasharray: 14 5 3 5; }
+.plano-curvado .pc-margen { fill: none; stroke: #f59e0b; stroke-width: 2; }
+.plano-curvado .pc-cota { stroke: #60a5fa; stroke-width: 1; }
+.plano-curvado .pc-flecha { fill: #60a5fa; }
+.plano-curvado .pc-cota-texto { fill: #93c5fd; font-weight: 700; font-family: Inter, system-ui, sans-serif; }
+.plano-curvado .pc-numero, .plano-curvado .pc-nota { fill: #d4d4d8; font-weight: 700; font-family: Inter, system-ui, sans-serif; }
+
+/* --- Tabla de caras ------------------------------------------------------ */
+.tabla-caras th { text-align: right; font-size: 10px; text-transform: uppercase; color: #a1a1aa; padding: 0.4rem 0.6rem; }
+.tabla-caras th:first-child, .tabla-caras td:first-child { text-align: left; }
+.tabla-caras td { text-align: right; padding: 0.5rem 0.6rem; font-variant-numeric: tabular-nums; font-weight: 700; color: #e4e4e7; border-top: 1px solid #27272a; }
+.tabla-caras tr.cara-referencia td { color: #93c5fd; }
+
+/* --- Barras -------------------------------------------------------------- */
+.barra-visual { display: flex; height: 2.75rem; padding: 0.3rem; background-color: #0f172a; border: 1px solid #334155; overflow: hidden; }
+.barra-corte { height: 100%; display: flex; align-items: center; justify-content: center; background-color: #2563eb; color: #ffffff; font-size: 10px; font-weight: 900; border-radius: 2px; overflow: hidden; white-space: nowrap; }
+.barra-kerf { height: 100%; background-color: rgba(251, 146, 60, 0.7); }
+
+/* --- Tema claro ---------------------------------------------------------- */
+html[data-theme="light"] .campo > span,
+html[data-theme="light"] .campo small,
+html[data-theme="light"] .ayuda { color: #4b5563; }
+html[data-theme="light"] .campo input, html[data-theme="light"] .campo select { background-color: #f1f5f9; border-color: #cbd5e1; color: #0f172a; }
+html[data-theme="light"] .campo select option { background-color: #ffffff; color: #0f172a; }
+html[data-theme="light"] .campo-check { color: #1f2937; }
+html[data-theme="light"] .boton-tipo { background-color: #f1f5f9; border-color: #cbd5e1; color: #1f2937; }
+html[data-theme="light"] .boton-tipo[aria-checked="true"] { background-color: #2563eb; border-color: #2563eb; color: #ffffff; }
+html[data-theme="light"] .aviso-error { background-color: #fef2f2; border-color: #f87171; color: #991b1b; }
+html[data-theme="light"] .plano-curvado .pc-pieza { stroke: #111827; }
+html[data-theme="light"] .plano-curvado .pc-eje { stroke: #94a3b8; }
+html[data-theme="light"] .plano-curvado .pc-margen { stroke: #d97706; }
+html[data-theme="light"] .plano-curvado .pc-cota { stroke: #2563eb; }
+html[data-theme="light"] .plano-curvado .pc-flecha { fill: #2563eb; }
+html[data-theme="light"] .plano-curvado .pc-cota-texto { fill: #1e40af; }
+html[data-theme="light"] .plano-curvado .pc-numero, html[data-theme="light"] .plano-curvado .pc-nota { fill: #374151; }
+html[data-theme="light"] .tabla-caras th { color: #4b5563; }
+html[data-theme="light"] .tabla-caras td { color: #111827; border-top-color: #e2e8f0; }
+html[data-theme="light"] .tabla-caras tr.cara-referencia td { color: #1d4ed8; }
+html[data-theme="light"] .barra-visual { background-color: #f8f9fa; border-color: #cbd5e1; }
