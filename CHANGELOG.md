@@ -9,6 +9,10 @@ Todos los cambios relevantes de IndCut Pro se anotan aquí. El formato sigue [Ke
 - Logo propio de IndCut Pro: una «C» de sectores de aro con la «I» dentro. Aparece en el encabezado de las cuatro páginas, como favicon, como icono para móviles y en el encabezado de los tres PDF.
 - `js/core/logo.js`: una sola geometría para el SVG y el PDF, con pruebas.
 
+### Cambiado
+
+- El pie de los PDF dice solo «IndCutPro - Página X de Y», sin «by Invertya».
+
 ## 0.2.0 - 2026-12-13
 
 ### Añadido

@@ -47,9 +47,9 @@ test('el pie numera todas las páginas', () => {
     dibujarPiePaginas(doc);
     const pies = doc.textos.map(t => t.texto);
     assert.deepEqual(pies, [
-        'IndCutPro by Invertya - Página 1 de 3',
-        'IndCutPro by Invertya - Página 2 de 3',
-        'IndCutPro by Invertya - Página 3 de 3'
+        'IndCutPro - Página 1 de 3',
+        'IndCutPro - Página 2 de 3',
+        'IndCutPro - Página 3 de 3'
     ]);
     // Centrado en la hoja A4 (210 mm) con la forma de opciones que entiende jsPDF 3+.
     for (const pie of doc.textos) {
