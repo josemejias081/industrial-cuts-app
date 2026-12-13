@@ -180,14 +180,7 @@ async function exportarPDF() {
     const doc = new jsPDF();
     const fechaHora = new Date().toLocaleString();
 
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(22);
-    doc.setTextColor(30, 41, 59);
-    doc.text("IndCutPro", 15, 20);
-
-    doc.setFontSize(10);
-    doc.setTextColor(100, 116, 139);
-    doc.text("Reporte de Optimización de Cortes", 15, 26);
+    window.IndCutCore.dibujarEncabezadoPdf(doc, "Reporte de Optimización de Cortes");
 
     doc.setFontSize(10);
     doc.setTextColor(51, 65, 85);

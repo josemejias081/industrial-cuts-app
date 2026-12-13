@@ -247,6 +247,7 @@ Outputs
   report.js · plano-pdf.js      shared PDF parts and vector sheet layout (jsPDF)
   plano-curvado.js              bending drawing: shared primitives → SVG (screen) and PDF
   dxf.js                        DXF R12 of the laser plate segment
+  logo.js                       logo: one geometry for the SVG and the PDF header
 ```
 
 Each core module is loaded as a classic script in the browser (exposing `window.IndCutCore`) and with `require()` in Node for the tests. The bending drawing is described once as primitives (arc, circle, line, dimension, text), and two renderers turn them into SVG and PDF, so what is on screen and what is printed always match.
@@ -266,6 +267,7 @@ industrial-cuts-app/
 │   ├── plate.css             also the base theme of bending.html
 │   ├── bending.css
 │   └── tailwind.css          generated with npm run build:css
+├── img/logo/              logo, favicon and mobile icon
 ├── js/
 │   ├── common.js             light/dark theme and icons
 │   ├── tubular.js            bars and profiles page
@@ -277,6 +279,7 @@ industrial-cuts-app/
 ├── tests/                    automated tests (npm test)
 ├── docs/                     design notes, audits and screenshots (not published)
 │   ├── curvado/
+│   ├── marca/                full logo in light and dark, and proposals
 │   └── img/
 ├── .github/workflows/
 │   ├── tests.yml             tests on every pull request
@@ -325,7 +328,7 @@ npm install
 
 ### Continuous integration
 
-GitHub Actions runs `check`, `test` and `check:css` on Node 18 and 24 for every pull request ([`tests.yml`](.github/workflows/tests.yml)), and again before every deploy to GitHub Pages ([`pages.yml`](.github/workflows/pages.yml)): if anything fails, nothing is published. Only the HTML files, `css/` and `js/` are published; tests, `docs/` and configuration are left out.
+GitHub Actions runs `check`, `test` and `check:css` on Node 18 and 24 for every pull request ([`tests.yml`](.github/workflows/tests.yml)), and again before every deploy to GitHub Pages ([`pages.yml`](.github/workflows/pages.yml)): if anything fails, nothing is published. Only the HTML files, `css/`, `js/` and `img/` are published; tests, `docs/` and configuration are left out.
 
 ### Workflow
 

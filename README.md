@@ -245,6 +245,7 @@ Salidas
   report.js · plano-pdf.js      partes comunes del PDF y plano vectorial de chapas (jsPDF)
   plano-curvado.js              plano del curvado: primitivas comunes → SVG (pantalla) y PDF
   dxf.js                        DXF R12 de la pieza de chapa a láser
+  logo.js                       logo: una geometría para el SVG y el encabezado del PDF
 ```
 
 Cada módulo del núcleo se carga como script clásico en el navegador (expone `window.IndCutCore`) y con `require()` en Node para las pruebas. El plano del curvado se describe una sola vez como primitivas (arco, círculo, línea, cota, texto), y dos dibujantes las convierten en SVG y en PDF, así lo que se ve en pantalla y lo que se imprime es siempre lo mismo.
@@ -264,6 +265,7 @@ industrial-cuts-app/
 │   ├── plate.css             también es el tema base de bending.html
 │   ├── bending.css
 │   └── tailwind.css          generado con npm run build:css
+├── img/logo/              logo, favicon e icono para móviles
 ├── js/
 │   ├── common.js             tema claro/oscuro e iconos
 │   ├── tubular.js            página de barras y perfiles
@@ -275,6 +277,7 @@ industrial-cuts-app/
 ├── tests/                    pruebas automatizadas (npm test)
 ├── docs/                     diseño, auditorías y capturas (no se publica)
 │   ├── curvado/
+│   ├── marca/                logo completo en claro y oscuro, y propuestas
 │   └── img/
 ├── .github/workflows/
 │   ├── tests.yml             pruebas en cada pull request
@@ -323,7 +326,7 @@ npm install
 
 ### Integración continua
 
-GitHub Actions ejecuta `check`, `test` y `check:css` con Node 18 y 24 en cada pull request ([`tests.yml`](.github/workflows/tests.yml)), y otra vez antes de cada publicación en GitHub Pages ([`pages.yml`](.github/workflows/pages.yml)): si algo falla, no se publica. Solo se publican los HTML, `css/` y `js/`; las pruebas, `docs/` y la configuración quedan fuera.
+GitHub Actions ejecuta `check`, `test` y `check:css` con Node 18 y 24 en cada pull request ([`tests.yml`](.github/workflows/tests.yml)), y otra vez antes de cada publicación en GitHub Pages ([`pages.yml`](.github/workflows/pages.yml)): si algo falla, no se publica. Solo se publican los HTML, `css/`, `js/` e `img/`; las pruebas, `docs/` y la configuración quedan fuera.
 
 ### Flujo de trabajo
 
