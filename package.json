@@ -1,6 +1,6 @@
 {
   "name": "indcut-pro",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "IndCut Pro by Invertya: planificación de cortes industriales. Node solo se usa para desarrollo (pruebas y generación del CSS de Tailwind); la app es estática y no requiere compilación para ejecutarse.",
   "license": "UNLICENSED",
