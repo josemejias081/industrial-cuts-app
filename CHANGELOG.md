@@ -8,6 +8,9 @@ Todos los cambios relevantes de IndCut Pro se anotan aquí. El formato sigue [Ke
 
 - Logo propio de IndCut Pro: una «C» de sectores de aro con la «I» dentro. Aparece en el encabezado de las cuatro páginas, como favicon, como icono para móviles y en el encabezado de los tres PDF.
 - `js/core/logo.js`: una sola geometría para el SVG y el PDF, con pruebas.
+- Navegación entre módulos en el encabezado de todas las páginas (Barras, Placas y Curvado), con el módulo actual resaltado. En móvil se muestran solo los iconos.
+- Título, categoría y descripción del módulo al inicio de cada herramienta.
+- Logo completo en `docs/marca/` con el texto convertido en trazos (Inter Black), también en PNG.
 
 ### Cambiado
 

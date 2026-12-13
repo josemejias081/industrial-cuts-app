@@ -96,6 +96,7 @@ Página [`bending.html`](bending.html). Diseño completo en [`docs/curvado/disen
 
 ### Interfaz
 
+- Navegación entre las tres herramientas desde el encabezado de cualquier página, con la actual resaltada.
 - Modo claro y oscuro: la preferencia inicial sigue al sistema (`prefers-color-scheme`) y la elegida se guarda en el navegador.
 - Estados de foco visibles y controles accesibles con teclado.
 - Iconos de [Lucide](https://lucide.dev).
@@ -340,7 +341,7 @@ GitHub Actions ejecuta `check`, `test` y `check:css` con Node 18 y 24 en cada pu
 ### Revisión manual antes de publicar
 
 1. Las cuatro páginas abren sin errores en la consola del navegador.
-2. La navegación entre `index.html`, `tubular.html`, `plate.html` y `bending.html` funciona.
+2. La navegación entre `index.html`, `tubular.html`, `plate.html` y `bending.html` funciona desde el logo y desde el menú de módulos, que resalta la página actual.
 3. El modo claro y el oscuro se ven bien.
 4. El kerf funciona con valor cero y con un valor positivo, y con decimales.
 5. En placas: las dos medidas comerciales y las piezas giradas.

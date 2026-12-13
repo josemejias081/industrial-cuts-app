@@ -98,6 +98,7 @@ Page [`bending.html`](bending.html). Full design (in Spanish) in [`docs/curvado/
 
 ### Interface
 
+- Navigation between the three tools from the header of any page, with the current one highlighted.
 - Light and dark mode: the initial choice follows the system (`prefers-color-scheme`) and the chosen one is saved in the browser.
 - Visible focus states and keyboard-accessible controls.
 - Icons by [Lucide](https://lucide.dev).
@@ -342,7 +343,7 @@ GitHub Actions runs `check`, `test` and `check:css` on Node 18 and 24 for every 
 ### Manual check before publishing
 
 1. All four pages open with no errors in the browser console.
-2. Navigation between `index.html`, `tubular.html`, `plate.html` and `bending.html` works.
+2. Navigation between `index.html`, `tubular.html`, `plate.html` and `bending.html` works from the logo and from the module menu, which highlights the current page.
 3. Light and dark mode look right.
 4. Kerf works with zero, with a positive value and with decimals.
 5. Sheets: both standard sizes and rotated parts.
