@@ -62,7 +62,7 @@
             doc.setFontSize(8);
             doc.setTextColor(150);
             // Forma de opciones: la antigua (x, y, null, null, 'center') ya no centra en jsPDF 3+.
-            doc.text(`IndCutPro by Invertya - Página ${pagina} de ${totalPaginas}`, 105, 290, { align: 'center' });
+            doc.text(`IndCutPro - Página ${pagina} de ${totalPaginas}`, 105, 290, { align: 'center' });
         }
     }
 
