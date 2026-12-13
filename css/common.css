@@ -14,3 +14,29 @@ html[data-theme="dark"] .theme-light-only { display: none; }
 
 .aviso-kerf { background-color: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.45); color: #fcd34d; }
 html[data-theme="light"] .aviso-kerf { background-color: #fffbeb; border-color: #f59e0b; color: #92400e; }
+
+/* Navegación entre módulos (header de todas las páginas). */
+.nav-modulos { display: flex; gap: 0.25rem; padding: 0.25rem; border-radius: 0.875rem; border: 1px solid rgba(100, 116, 139, 0.35); background-color: rgba(15, 23, 42, 0.5); }
+.nav-modulo { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.875rem; border-radius: 0.625rem; font-size: 0.8125rem; font-weight: 700; line-height: 1; color: #94a3b8; text-decoration: none; transition: background-color 0.15s, color 0.15s; }
+.nav-modulo svg { width: 1rem; height: 1rem; flex-shrink: 0; }
+.nav-modulo:hover { color: #ffffff; background-color: rgba(51, 65, 85, 0.6); }
+.nav-modulo:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
+.nav-modulo[aria-current="page"] { color: #ffffff; background-color: #2563eb; }
+html[data-theme="light"] .nav-modulos { border-color: #e2e8f0; background-color: #ffffff; }
+html[data-theme="light"] .nav-modulo { color: #475569; }
+html[data-theme="light"] .nav-modulo:hover { color: #0f172a; background-color: #f1f5f9; }
+html[data-theme="light"] .nav-modulo[aria-current="page"] { color: #ffffff; background-color: #2563eb; }
+/* En pantallas estrechas solo se ven los iconos; el texto sigue disponible para lectores de pantalla. */
+@media (max-width: 639px) {
+    .nav-modulo { padding: 0.5rem 0.625rem; }
+    .nav-modulo span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+
+/* Título del módulo, al inicio del contenido de cada herramienta. */
+.titulo-modulo { margin-top: 2rem; }
+.titulo-modulo-etiqueta { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: #3b82f6; }
+.titulo-modulo h1 { margin-top: 0.5rem; font-size: clamp(1.875rem, 4vw, 2.5rem); font-weight: 900; line-height: 1.1; letter-spacing: -0.02em; color: #ffffff; }
+.titulo-modulo-desc { margin-top: 0.5rem; max-width: 42rem; color: #94a3b8; }
+html[data-theme="light"] .titulo-modulo-etiqueta { color: #1d4ed8; }
+html[data-theme="light"] .titulo-modulo h1 { color: #0f172a; }
+html[data-theme="light"] .titulo-modulo-desc { color: #475569; }

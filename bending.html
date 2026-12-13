@@ -10,7 +10,7 @@
     <script src="js/vendor/lucide-1.89.0.min.js"></script>
     <script src="js/vendor/jspdf-4.2.1.umd.min.js"></script>
     <script src="js/vendor/jspdf-autotable-5.0.9.min.js"></script>
-    <link rel="stylesheet" href="css/common.css?v=2">
+    <link rel="stylesheet" href="css/common.css?v=3">
     <!-- Mismo tema que Placas y tableros (fondo, colores, plano de chapas). -->
     <link rel="stylesheet" href="css/plate.css?v=3">
     <link rel="stylesheet" href="css/bending.css?v=1">
@@ -26,15 +26,22 @@
                 <img src="img/logo/simbolo.svg" alt="" width="40" height="40" class="h-10 w-10">
                 <span class="text-xl font-black tracking-tight text-white">IndCut<span class="text-blue-500">Pro</span></span>
             </a>
-            <span class="hidden items-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-500 sm:flex">
-                <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
-                Curvado de tubos y chapas
-            </span>
+            <nav class="nav-modulos" aria-label="Herramientas">
+                <a href="tubular.html" class="nav-modulo"><i data-lucide="move-horizontal" aria-hidden="true"></i><span>Barras</span></a>
+                <a href="plate.html" class="nav-modulo"><i data-lucide="layout-grid" aria-hidden="true"></i><span>Placas</span></a>
+                <a href="bending.html" class="nav-modulo" aria-current="page"><i data-lucide="circle-dashed" aria-hidden="true"></i><span>Curvado</span></a>
+            </nav>
             <button type="button" onclick="toggleTheme()" class="theme-toggle rounded-xl border border-slate-700 p-2 text-slate-400 transition hover:border-blue-600 hover:text-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-600" aria-label="Cambiar a modo claro">
                 <i data-lucide="sun" class="theme-dark-only h-5 w-5" aria-hidden="true"></i>
                 <i data-lucide="moon" class="theme-light-only h-5 w-5" aria-hidden="true"></i>
             </button>
         </header>
+
+        <div class="titulo-modulo">
+            <p class="titulo-modulo-etiqueta">Curvado</p>
+            <h1>Tubos y chapas curvadas</h1>
+            <p class="titulo-modulo-desc">Divide un aro en piezas, calcula la cuerda, la flecha y el largo de corte con el margen recto, y genera el plano acotado en PDF o el DXF para láser.</p>
+        </div>
 
         <div class="mt-8 grid lg:grid-cols-12 gap-10">
             <!-- Datos -->
