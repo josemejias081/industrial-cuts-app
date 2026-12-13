@@ -2,6 +2,13 @@
 
 Todos los cambios relevantes de IndCut Pro se anotan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
+## Sin publicar
+
+### Añadido
+
+- Logo propio de IndCut Pro: una «C» de sectores de aro con la «I» dentro. Aparece en el encabezado de las cuatro páginas, como favicon, como icono para móviles y en el encabezado de los tres PDF.
+- `js/core/logo.js`: una sola geometría para el SVG y el PDF, con pruebas.
+
 ## 0.2.0 - 2026-12-13
 
 ### Añadido

@@ -279,13 +279,7 @@ function exportarPDF() {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF('p', 'mm', 'a4');
 
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(22);
-    doc.setTextColor(30, 41, 59);
-    doc.text('IndCutPro', 15, 20);
-    doc.setFontSize(10);
-    doc.setTextColor(100, 116, 139);
-    doc.text('Plano de curvado', 15, 26);
+    window.IndCutCore.dibujarEncabezadoPdf(doc, 'Plano de curvado');
 
     doc.setTextColor(51, 65, 85);
     const lineas = [];

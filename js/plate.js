@@ -238,13 +238,7 @@ function exportarPDF() {
     const fechaHora = new Date().toLocaleString();
     const nombreChapa = TIPOS_CHAPA[tipoChapa].etiqueta;
 
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(22);
-    doc.setTextColor(30, 41, 59);
-    doc.text('IndCutPro', 15, 20);
-    doc.setFontSize(10);
-    doc.setTextColor(100, 116, 139);
-    doc.text('Reporte de Optimización de Cortes', 15, 26);
+    window.IndCutCore.dibujarEncabezadoPdf(doc, 'Reporte de Optimización de Cortes');
     doc.setTextColor(51, 65, 85);
     doc.text(`Tipo de chapa: ${nombreChapa}`, 15, 36);
     doc.text(`Espesor de chapa: ${formatoEspesor()} mm`, 15, 41);

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>IndCut Pro · Propuestas de logo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root { --azul: #2563eb; --azul-claro: #3b82f6; --ambar: #f59e0b; --tinta: #0f172a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, Arial, sans-serif; background: #f1f5f9; color: var(--tinta); padding: 40px; }
+  h1 { font-size: 28px; font-weight: 900; margin: 0 0 4px; }
+  .sub { color: #475569; margin: 0 0 32px; }
+  .propuesta { background: #fff; border-radius: 20px; padding: 28px; margin-bottom: 28px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .cab { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+  .letra { font-size: 13px; font-weight: 800; color: #fff; background: var(--azul); border-radius: 8px; padding: 4px 10px; }
+  h2 { font-size: 20px; margin: 0; font-weight: 800; }
+  .idea { color: #475569; margin: 0 0 20px; max-width: 900px; line-height: 1.5; }
+  .fila { display: grid; grid-template-columns: 160px 160px 120px 1fr 1fr; gap: 16px; align-items: stretch; }
+  .celda { border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; min-height: 160px; }
+  .clara { background: #f8fafc; border: 1px solid #e2e8f0; }
+  .oscura { background: #111827; color: #e2e8f0; }
+  .etq { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: #94a3b8; }
+  .tam { display: flex; align-items: end; gap: 14px; }
+  .marca { display: flex; align-items: center; gap: 12px; }
+  .nombre { font-size: 30px; font-weight: 900; letter-spacing: -0.02em; line-height: 1; }
+  .nombre span { color: var(--azul); }
+  .oscura .nombre { color: #fff; }
+  .oscura .nombre span { color: var(--azul-claro); }
+  .by { font-size: 12px; color: #64748b; margin-top: 4px; font-weight: 600; letter-spacing: .02em; }
+  .oscura .by { color: #94a3b8; }
+  .pros { margin: 16px 0 0; color: #334155; font-size: 14px; line-height: 1.6; }
+  .pros b { color: var(--tinta); }
+  .actual { display: flex; gap: 16px; align-items: center; }
+  .actual .celda { min-height: 90px; flex-direction: row; padding: 16px 24px; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <!-- A · Barra que se curva -->
+  <symbol id="a" viewBox="0 0 64 64">
+    <rect width="64" height="64" rx="14" fill="#2563eb"/>
+    <path d="M10 47 H27 A20 20 0 0 0 47 27 V10" fill="none" stroke="#fff" stroke-width="9"
+          stroke-dasharray="13.6 3.6" stroke-linecap="butt"/>
+  </symbol>
+  <!-- B · La I cortada -->
+  <symbol id="b" viewBox="0 0 64 64">
+    <rect width="64" height="64" rx="14" fill="#2563eb"/>
+    <g fill="#fff">
+      <rect x="17" y="12" width="30" height="8" rx="1.5"/>
+      <rect x="27.5" y="12" width="9" height="40"/>
+      <rect x="17" y="44" width="30" height="8" rx="1.5"/>
+    </g>
+    <line x1="8" y1="41" x2="56" y2="23" stroke="#2563eb" stroke-width="3.4"/>
+    <line x1="49" y1="25.6" x2="56" y2="23" stroke="#f59e0b" stroke-width="3.4"/>
+  </symbol>
+  <!-- C · Chapa en guillotina -->
+  <symbol id="c" viewBox="0 0 64 64">
+    <rect width="64" height="64" rx="14" fill="#2563eb"/>
+    <g fill="#fff">
+      <rect x="11" y="11" width="25" height="25" rx="2"/>
+      <rect x="39" y="11" width="14" height="25" rx="2"/>
+      <rect x="11" y="39" width="28" height="14" rx="2"/>
+    </g>
+    <rect x="42" y="39" width="11" height="14" rx="2" fill="#f59e0b"/>
+  </symbol>
+  <!-- D · Monograma IC de aro segmentado -->
+  <symbol id="d" viewBox="0 0 64 64">
+    <rect width="64" height="64" rx="14" fill="#2563eb"/>
+    <path d="M46.4 20.1 A18 18 0 1 0 46.4 43.9" fill="none" stroke="#fff" stroke-width="9"
+          stroke-dasharray="26.9 3.6" stroke-linecap="butt"/>
+    <rect x="29.5" y="23" width="5" height="18" rx="1" fill="#f59e0b"/>
+  </symbol>
+</svg>
+
+<h1>IndCut Pro · Propuestas de logo</h1>
+<p class="sub">Cuatro conceptos para elegir. Cada uno se muestra grande, en fondo claro y oscuro, a tamaño de favicon (32 y 16 px) y junto al nombre. Azul de la app <code>#2563eb</code>; el ámbar <code>#f59e0b</code> marca el kerf o el retazo.</p>
+
+<section class="propuesta" style="padding:20px 28px">
+  <div class="cab"><span class="letra" style="background:#64748b">Hoy</span><h2>Logo actual</h2></div>
+  <p class="idea">El icono genérico <code>layers</code> de Lucide en un cuadrado azul. Lo usan miles de aplicaciones y no dice nada del oficio.</p>
+  <div class="actual">
+    <div class="celda oscura"><div class="marca">
+      <svg width="44" height="44" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#2563eb"/><g fill="none" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" transform="translate(16 16) scale(1.33)"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 12 10 5 10-5"/><path d="m2 17 10 5 10-5"/></g></svg>
+      <div class="nombre" style="font-size:24px">IndCut<span>Pro</span></div></div></div>
+  </div>
+</section>
+
+<!-- Plantilla repetida por propuesta -->
+<template id="t">
+  <section class="propuesta">
+    <div class="cab"><span class="letra"></span><h2></h2></div>
+    <p class="idea"></p>
+    <div class="fila">
+      <div class="celda clara"><svg width="112" height="112"><use/></svg><span class="etq">Símbolo</span></div>
+      <div class="celda oscura"><svg width="112" height="112"><use/></svg><span class="etq">Fondo oscuro</span></div>
+      <div class="celda clara"><div class="tam"><svg width="32" height="32"><use/></svg><svg width="16" height="16"><use/></svg></div><span class="etq">32 · 16 px</span></div>
+      <div class="celda clara"><div class="marca"><svg width="56" height="56"><use/></svg><div><div class="nombre">IndCut<span>Pro</span></div><div class="by">by Invertya</div></div></div></div>
+      <div class="celda oscura"><div class="marca"><svg width="56" height="56"><use/></svg><div><div class="nombre">IndCut<span>Pro</span></div><div class="by">by Invertya</div></div></div></div>
+    </div>
+    <p class="pros"></p>
+  </section>
+</template>
+
+<div id="lista"></div>
+
+<script>
+const propuestas = [
+  { id: 'a', titulo: 'Barra que se curva',
+    idea: 'Una barra recta, partida por el kerf en piezas iguales, que dobla en un arco y vuelve a ser recta. Resume los tres módulos en un trazo: corte lineal, piezas y curvado.',
+    pros: '<b>A favor:</b> el más narrativo y el que mejor representa el producto completo; único en el sector. <b>En contra:</b> a 16 px los cortes se notan poco, aunque la forma sigue siendo reconocible.' },
+  { id: 'b', titulo: 'La I cortada',
+    idea: 'La inicial de IndCut atravesada por un corte diagonal. La pequeña marca ámbar en el extremo es la chispa o el kerf de la herramienta.',
+    pros: '<b>A favor:</b> el más legible a tamaño pequeño y el más fácil de recordar; funciona como monograma. <b>En contra:</b> más genérico: dice «corte» pero no «taller metalmecánico».' },
+  { id: 'c', titulo: 'Chapa en guillotina',
+    idea: 'Una chapa dividida con cortes de guillotina, de lado a lado, separados por el kerf. El rectángulo ámbar es el retazo recuperable.',
+    pros: '<b>A favor:</b> muy reconocible para quien corta chapa o tablero; se ve nítido a cualquier tamaño. <b>En contra:</b> representa sobre todo el módulo de placas; los rectángulos son una idea habitual en software de nesting.' },
+  { id: 'd', titulo: 'Monograma IC de aro',
+    idea: 'Una «C» hecha con los sectores de un aro, como las piezas de curvado o de chapa a láser, separados por el kerf, con la «I» dentro en ámbar.',
+    pros: '<b>A favor:</b> forma las iniciales I·C y muestra el módulo más diferenciador, el curvado; buen equilibrio entre legibilidad y personalidad. <b>En contra:</b> la «I» interior pierde detalle a 16 px (en el favicon se puede omitir).' },
+];
+const t = document.getElementById('t');
+for (const p of propuestas) {
+  const n = t.content.cloneNode(true);
+  n.querySelector('.letra').textContent = p.id.toUpperCase();
+  n.querySelector('h2').textContent = p.titulo;
+  n.querySelector('.idea').textContent = p.idea;
+  n.querySelector('.pros').innerHTML = p.pros;
+  n.querySelectorAll('use').forEach(u => u.setAttribute('href', '#' + p.id));
+  document.getElementById('lista').appendChild(n);
+}
+</script>
+</body>
+</html>
